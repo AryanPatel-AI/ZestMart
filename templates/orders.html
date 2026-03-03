@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Your Orders</title>
+    <style>
+        body { font-family: Arial; padding:30px; background:#f3f3f3; }
+        .order {
+            background:white;
+            padding:20px;
+            margin-bottom:15px;
+            border-radius:10px;
+            box-shadow:0 5px 15px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+
+<h2>Your Orders</h2>
+
+{% for order in orders %}
+<div class="order">
+    <p><strong>Order ID:</strong> {{ order.id }}</p>
+    <p><strong>Total:</strong> ₹ {{ order.total }}</p>
+    <p><strong>Date:</strong> {{ order.date }}</p>
+</div>
+{% endfor %}
+
+<a href="/">Back to Home</a>
+
+</body>
+</html>

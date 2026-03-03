@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Your Cart</title>
+    <style>
+        body { font-family: Arial; padding:30px; background:#f3f3f3; }
+        table {
+            width:100%;
+            background:white;
+            border-collapse: collapse;
+            box-shadow:0 5px 15px rgba(0,0,0,0.1);
+        }
+        th, td { padding:15px; border-bottom:1px solid #ddd; text-align:center; }
+        button {
+            padding:10px 20px;
+            background:#28a745;
+            color:white;
+            border:none;
+            border-radius:5px;
+            cursor:pointer;
+        }
+    </style>
+</head>
+<body>
+
+<h2>Your Cart</h2>
+
+<table>
+    <tr>
+        <th>Product</th>
+        <th>Price</th>
+        <th>Total</th>
+    </tr>
+
+    {% for product in products %}
+    <tr>
+        <td>{{ product.name }}</td>
+        <td>₹ {{ product.price }}</td>
+        <td>₹ {{ product.price }}</td>
+    </tr>
+    {% endfor %}
+</table>
+
+<h3>Total: ₹ {{ total }}</h3>
+
+<form method="POST" action="/payment">
+    <input type="hidden" name="total" value="{{ total }}">
+    <button type="submit">Proceed to Payment</button>
+</form>
+
+</body>
+</html>

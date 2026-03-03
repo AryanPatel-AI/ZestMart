@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Payment Gateway</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body { font-family:Arial; background:#f3f3f3; padding:20px; }
+        .card {
+            background:white;
+            padding:30px;
+            max-width:400px;
+            margin:auto;
+            border-radius:10px;
+            box-shadow:0 5px 15px rgba(0,0,0,0.1);
+        }
+        input { width:100%; padding:10px; margin:10px 0; }
+        button {
+            width:100%;
+            padding:10px;
+            background:#28a745;
+            color:white;
+            border:none;
+            border-radius:5px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>Secure Payment</h2>
+    <p>Total Amount: ₹ {{ total }}</p>
+
+    <form method="POST" action="/confirm_payment">
+        <input type="hidden" name="total" value="{{ total }}">
+        <input type="text" placeholder="Card Number" required>
+        <input type="text" placeholder="Expiry Date" required>
+        <input type="text" placeholder="CVV" required>
+        <button type="submit">Pay Now</button>
+    </form>
+</div>
+
+</body>
+</html>

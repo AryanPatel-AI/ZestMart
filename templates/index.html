@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SA generl store</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Poppins', sans-serif; }
+        body { background: #f4f6f8; }
+
+        /* Login Page */
+        .login-container {
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #2e7d32, #66bb6a);
+        }
+
+        .login-box {
+            background: white;
+            width: 350px;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            text-align: center;
+        }
+
+        .login-box h2 {
+            margin-bottom: 1rem;
+            font-weight: 600;
+        }
+
+        .login-box p {
+            font-size: 0.9rem;
+            color: #555;
+            margin-bottom: 1.5rem;
+        }
+
+        .login-box input {
+            width: 100%;
+            padding: 0.75rem;
+            margin-bottom: 1rem;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            font-size: 0.9rem;
+        }
+
+        .login-box button {
+            width: 100%;
+            padding: 0.75rem;
+            background: #2e7d32;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .login-box button:hover { background: #1b5e20; }
+
+        .otp-section { display: none; }
+
+        /* Main Store */
+        .store { display: none; }
+
+        header { background: #2e7d32; color: white; padding: 1rem; text-align: center; }
+        nav { display: flex; justify-content: space-between; align-items: center; padding: 1rem; background: #388e3c; color: white; }
+        nav input { padding: 0.5rem; width: 250px; border-radius: 5px; border: none; }
+        .container { padding: 2rem; }
+        .products { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1.5rem; }
+        .product { background: white; padding: 1rem; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); text-align: center; }
+        .product img { width: 100%; height: 150px; object-fit: cover; border-radius: 8px; }
+        .product h3 { margin: 0.5rem 0; }
+        .product p { color: #555; }
+        .product button { margin-top: 0.5rem; padding: 0.5rem; border: none; background: #2e7d32; color: white; border-radius: 5px; cursor: pointer; }
+        .product button:hover { background: #1b5e20; }
+        .cart { position: fixed; right: 0; top: 0; width: 300px; height: 100%; background: white; box-shadow: -4px 0 6px rgba(0,0,0,0.1); padding: 1rem; overflow-y: auto; }
+        .cart h2 { margin-bottom: 1rem; }
+        .cart-item { display: flex; justify-content: space-between; margin-bottom: 0.5rem; }
+        .cart-total { font-weight: bold; margin-top: 1rem; }
+        footer { text-align: center; padding: 1rem; background: #2e7d32; color: white; margin-top: 2rem; }
+
+        @media(max-width: 768px) {
+            .cart { width: 100%; height: auto; position: relative; box-shadow: none; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Login Page -->
+<div class="login-container" id="loginPage">
+    <div class="login-box">
+        <h2>Welcome to SA generl store</h2>
+        <p>Login with your mobile number</p>
+
+        <div id="mobile-section">
+            <input type="tel" id="mobile" placeholder="Enter 10-digit mobile number" maxlength="10">
+            <button onclick="sendOTP()">Continue</button>
+        </div>
+
+        <div class="otp-section" id="otp-section">
+            <input type="text" id="otp" placeholder="Enter OTP">
+            <button onclick="verifyOTP()">Verify OTP</button>
+        </div>
+    </div>
+</div>
+
+<!-- Store -->
+<div class="store" id="storePage">
+<header>
+    <h1>SA generl store</h1>
+</header>
+
+<nav>
+    <div>🛒 Cart: <span id="cart-count">0</span></div>
+    <input type="text" id="search" placeholder="Search products..." onkeyup="searchProducts()">
+</nav>
+
+<div class="container">
+    <div class="products" id="product-list"></div>
+</div>
+
+<div class="cart">
+    <h2>Your Cart</h2>
+    <div id="cart-items"></div>
+    <div class="cart-total">Total: $<span id="cart-total">0.00</span></div>
+    <button onclick="checkout()" style="margin-top:1rem;width:100%;padding:0.5rem;background:#388e3c;color:white;border:none;border-radius:5px;cursor:pointer;">Checkout</button>
+</div>
+
+<footer>
+    <p>&copy; 2026 SA generl store</p>
+</footer>
+</div>
+
+<script>
+    let generatedOTP = "";
+
+    function sendOTP() {
+        const mobile = document.getElementById("mobile").value;
+        if (mobile.length !== 10 || isNaN(mobile)) {
+            alert("Please enter valid 10-digit mobile number");
+            return;
+        }
+        generatedOTP = Math.floor(100000 + Math.random() * 900000).toString();
+        alert("Demo OTP: " + generatedOTP);
+        document.getElementById("mobile-section").style.display = "none";
+        document.getElementById("otp-section").style.display = "block";
+    }
+
+    function verifyOTP() {
+        const enteredOTP = document.getElementById("otp").value;
+        if (enteredOTP === generatedOTP) {
+            document.getElementById("loginPage").style.display = "none";
+            document.getElementById("storePage").style.display = "block";
+        } else {
+            alert("Invalid OTP");
+        }
+    }
+
+    const products = [
+        { id: 1, name: "Apples", price: 2.99, image: "https://source.unsplash.com/200x150/?apples" },
+        { id: 2, name: "Bananas", price: 1.49, image: "https://source.unsplash.com/200x150/?bananas" },
+        { id: 3, name: "Milk", price: 3.49, image: "https://source.unsplash.com/200x150/?milk" },
+        { id: 4, name: "Bread", price: 2.19, image: "https://source.unsplash.com/200x150/?bread" },
+        { id: 5, name: "Eggs", price: 4.29, image: "https://source.unsplash.com/200x150/?eggs" },
+        { id: 6, name: "Tomatoes", price: 2.59, image: "https://source.unsplash.com/200x150/?tomatoes" }
+    ];
+
+    let cart = [];
+
+    function displayProducts(productArray) {
+        const productList = document.getElementById("product-list");
+        productList.innerHTML = "";
+        productArray.forEach(product => {
+            productList.innerHTML += `
+                <div class="product">
+                    <img src="${product.image}" alt="${product.name}">
+                    <h3>${product.name}</h3>
+                    <p>$${product.price.toFixed(2)}</p>
+                    <button onclick="addToCart(${product.id})">Add to Cart</button>
+                </div>
+            `;
+        });
+    }
+
+    function addToCart(id) {
+        const product = products.find(p => p.id === id);
+        const existing = cart.find(item => item.id === id);
+        if (existing) existing.quantity++;
+        else cart.push({ ...product, quantity: 1 });
+        updateCart();
+    }
+
+    function updateCart() {
+        const cartItems = document.getElementById("cart-items");
+        const cartCount = document.getElementById("cart-count");
+        const cartTotal = document.getElementById("cart-total");
+
+        cartItems.innerHTML = "";
+        let total = 0;
+        let count = 0;
+
+        cart.forEach(item => {
+            total += item.price * item.quantity;
+            count += item.quantity;
+            cartItems.innerHTML += `
+                <div class="cart-item">
+                    <span>${item.name} x${item.quantity}</span>
+                    <span>$${(item.price * item.quantity).toFixed(2)}</span>
+                </div>
+            `;
+        });
+
+        cartCount.textContent = count;
+        cartTotal.textContent = total.toFixed(2);
+    }
+
+    function searchProducts() {
+        const query = document.getElementById("search").value.toLowerCase();
+        const filtered = products.filter(product => product.name.toLowerCase().includes(query));
+        displayProducts(filtered);
+    }
+
+    function checkout() {
+        if (cart.length === 0) {
+            alert("Your cart is empty!");
+            return;
+        }
+        alert("Thank you for shopping at SA generl store!");
+        cart = [];
+        updateCart();
+    }
+
+    displayProducts(products);
+</script>
+
+</body>
+</html>

@@ -1,19 +1,66 @@
 <!DOCTYPE html>
-<html>
+<html lang="{{ current_lang }}">
 <head>
-    <title>Login</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ t('login') }} — {{ t('app_name') }}</title>
 </head>
 <body>
-    <h2>Login</h2>
+    <main style="max-width:420px;margin:2rem auto;padding:1.5rem;font-family:sans-serif;border:1px solid #e5e7eb;border-radius:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+            <h2 style="margin:0;">{{ t('login') }} — {{ t('app_name') }}</h2>
+            <div>
+                <a href="{{ url_for('auth.set_language', lang_code='en', next=request.path) }}">EN</a> |
+                <a href="{{ url_for('auth.set_language', lang_code='hi', next=request.path) }}">हिन्दी</a>
+            </div>
+        </div>
 
-    <form method="POST">
-        <input type="text" name="username" placeholder="Username" required>
-        <br><br>
-        <input type="password" name="password" placeholder="Password" required>
-        <br><br>
-        <button type="submit">Login</button>
-    </form>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div style="margin-bottom:1rem;">
+                    {% for category, message in messages %}
+                        <div style="padding:0.65rem 0.75rem;margin-bottom:0.5rem;border-radius:8px;background:{% if category == 'error' %}#fee2e2;color:#991b1b{% elif category == 'info' %}#fef3c7;color:#92400e{% else %}#dcfce7;color:#166534{% endif %};">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
 
-    <p>Don't have an account? <a href="/register">Register</a></p>
+        <section style="margin-bottom:1.5rem;padding-bottom:1.25rem;border-bottom:1px solid #e5e7eb;">
+            <h3 style="margin-top:0;">Mobile OTP Login</h3>
+            <form method="POST" action="{{ url_for('auth.send_otp') }}" style="margin-bottom:0.75rem;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label for="otp-send-phone" style="display:block;margin-bottom:0.25rem;">{{ t('mobile_number') }}</label>
+                <input id="otp-send-phone" type="tel" name="phone" value="{{ otp_phone or '' }}" placeholder="9876543210" required style="width:100%;padding:0.5rem;margin-bottom:0.5rem;box-sizing:border-box;">
+                <button type="submit" style="width:100%;padding:0.6rem;cursor:pointer;">{{ t('send_otp') }}</button>
+            </form>
+
+            <form method="POST" action="{{ url_for('auth.verify_otp_route') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label for="otp-verify-phone" style="display:block;margin-bottom:0.25rem;">{{ t('mobile_number') }}</label>
+                <input id="otp-verify-phone" type="tel" name="phone" value="{{ otp_phone or '' }}" placeholder="9876543210" required style="width:100%;padding:0.5rem;margin-bottom:0.5rem;box-sizing:border-box;">
+                <label for="otp-code" style="display:block;margin-bottom:0.25rem;">6-Digit OTP</label>
+                <input id="otp-code" type="text" name="otp_code" inputmode="numeric" maxlength="6" placeholder="123456" required style="width:100%;padding:0.5rem;margin-bottom:0.5rem;box-sizing:border-box;">
+                <button type="submit" style="width:100%;padding:0.6rem;cursor:pointer;">{{ t('verify_otp') }}</button>
+            </form>
+        </section>
+
+        <section>
+            <h3 style="margin-top:0;">Password Login</h3>
+            <form method="POST" action="{{ url_for('auth.login') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label for="login-username" style="display:block;margin-bottom:0.25rem;">Username or Mobile</label>
+                <input id="login-username" type="text" name="username" placeholder="Username or 10-digit phone" required style="width:100%;padding:0.5rem;margin-bottom:0.5rem;box-sizing:border-box;">
+                <label for="login-password" style="display:block;margin-bottom:0.25rem;">Password</label>
+                <input id="login-password" type="password" name="password" placeholder="Password" required style="width:100%;padding:0.5rem;margin-bottom:0.75rem;box-sizing:border-box;">
+                <button type="submit" style="width:100%;padding:0.6rem;cursor:pointer;">{{ t('login') }}</button>
+            </form>
+        </section>
+
+        <p style="margin-top:1rem;text-align:center;">
+            Don't have an account? <a href="{{ url_for('auth.register') }}">{{ t('register') }}</a>
+        </p>
+    </main>
 </body>
 </html>

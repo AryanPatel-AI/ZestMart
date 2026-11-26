@@ -4,8 +4,10 @@ from pathlib import Path
 
 from flask import Flask, abort, request, session
 
+from zestmart.auth_utils import current_user
 from zestmart.i18n import get_lang, t
 from zestmart.models import Category, Product, StoreSettings, User, db
+from zestmart.routes.auth import auth_bp
 
 SEED_CATEGORIES: list[dict] = [
     {"slug": "staples-atta", "name_en": "Staples & Atta", "name_hi": "आटा, दाल और चावल", "sort_order": 1},
@@ -368,11 +370,14 @@ def create_app(test_config: dict | None = None) -> Flask:
             "csrf_token": generate_csrf_token,
             "t": t,
             "current_lang": get_lang(),
+            "current_user": current_user(),
             "store_settings": settings,
         }
 
     app.jinja_env.globals["csrf_token"] = generate_csrf_token
     app.jinja_env.globals["t"] = t
+
+    app.register_blueprint(auth_bp)
 
     with app.app_context():
         db.create_all()

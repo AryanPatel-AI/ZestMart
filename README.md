@@ -1,2 +1,2 @@
-# SA-GroceryOnlineStore
-This is a Grocery Store website
+# ZestMart
+Modern neighborhood kirana & grocery PWA + shop-owner admin portal.

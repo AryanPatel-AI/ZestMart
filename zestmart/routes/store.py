@@ -8,7 +8,9 @@ from urllib.parse import urlparse
 from flask import (
     Blueprint,
     abort,
+    current_app,
     flash,
+    jsonify,
     redirect,
     render_template,
     request,
@@ -19,6 +21,7 @@ from sqlalchemy import or_
 
 from zestmart.auth_utils import current_user, is_safe_next_url
 from zestmart.models import (
+    Address,
     CartItem,
     Category,
     Order,
@@ -26,6 +29,20 @@ from zestmart.models import (
     Product,
     StoreSettings,
     db,
+)
+from zestmart.services.orders import (
+    OrderCreationError,
+    check_delivery_radius_warning,
+    create_order_from_cart,
+    mask_phone,
+)
+from zestmart.services.payments import (
+    build_upi_uri,
+    create_razorpay_order,
+    generate_qr_svg,
+    get_razorpay_credentials,
+    is_razorpay_configured,
+    verify_razorpay_signature,
 )
 
 store_bp = Blueprint("store", __name__)
@@ -406,3 +423,336 @@ def update_cart_item(item_id: int):
     db.session.commit()
     flash("Cart updated.", "success")
     return redirect(target)
+
+
+def _parse_optional_float(raw: str | None) -> float | None:
+    if raw is None or not str(raw).strip():
+        return None
+    try:
+        return float(str(raw).strip())
+    except ValueError:
+        return None
+
+
+def _remember_guest_order_token(token: str) -> None:
+    tokens = list(session.get("recent_order_tokens") or [])
+    if token not in tokens:
+        tokens.insert(0, token)
+        session["recent_order_tokens"] = tokens[:20]
+
+
+def _checkout_form_defaults(user) -> dict:
+    guest_saved = session.get("guest_checkout_details") or {}
+    default_addr = None
+    if user is not None:
+        default_addr = (
+            Address.query.filter_by(user_id=user.id, is_default=True).first()
+            or Address.query.filter_by(user_id=user.id).first()
+        )
+    return {
+        "customer_name": (user.name if user and user.name else guest_saved.get("customer_name", "")),
+        "customer_phone": (user.phone if user and user.phone else guest_saved.get("customer_phone", "")),
+        "fulfillment_type": guest_saved.get("fulfillment_type", "delivery"),
+        "delivery_address_text": (
+            default_addr.street if default_addr else guest_saved.get("delivery_address_text", "")
+        ),
+        "delivery_landmark": (
+            default_addr.landmark if default_addr else guest_saved.get("delivery_landmark", "")
+        ),
+        "delivery_lat": (
+            str(default_addr.latitude) if default_addr and default_addr.latitude is not None else ""
+        ),
+        "delivery_lng": (
+            str(default_addr.longitude) if default_addr and default_addr.longitude is not None else ""
+        ),
+        "delivery_instructions": "",
+    }
+
+
+@store_bp.route("/checkout", methods=["GET", "POST"])
+def checkout():
+    user = current_user()
+    session_key = session.get("cart_key", "")
+    summary = get_cart_summary(user.id if user is not None else None, session_key)
+
+    if request.method == "GET":
+        if not summary["items"]:
+            flash("Your cart is empty.", "info")
+            return redirect(url_for("store.view_cart"))
+        return render_template(
+            "checkout.html",
+            cart_summary=summary,
+            form_defaults=_checkout_form_defaults(user),
+            razorpay_enabled=is_razorpay_configured(current_app.config),
+        )
+
+    customer_name = (request.form.get("customer_name") or "").strip()
+    customer_phone = (request.form.get("customer_phone") or "").strip()
+    fulfillment_type = (request.form.get("fulfillment_type") or "delivery").strip().lower()
+    delivery_address_text = (request.form.get("delivery_address_text") or "").strip()
+    delivery_landmark = (request.form.get("delivery_landmark") or "").strip()
+    delivery_lat = _parse_optional_float(request.form.get("delivery_lat"))
+    delivery_lng = _parse_optional_float(request.form.get("delivery_lng"))
+    delivery_instructions = (request.form.get("delivery_instructions") or "").strip()
+    pickup_slot = (request.form.get("pickup_slot") or "").strip()
+    payment_method = (request.form.get("payment_method") or "COD").strip().upper()
+    save_details = _is_truthy_flag(request.form.get("save_details"))
+
+    if save_details and user is None:
+        saved_phone = customer_phone
+        try:
+            from zestmart.services.otp import normalize_indian_phone
+
+            saved_phone = normalize_indian_phone(customer_phone)
+        except ValueError:
+            pass
+        session["guest_checkout_details"] = {
+            "customer_name": customer_name,
+            "customer_phone": saved_phone,
+            "fulfillment_type": fulfillment_type,
+            "delivery_address_text": delivery_address_text,
+            "delivery_landmark": delivery_landmark,
+        }
+        session["guest_otp_prompt_phone"] = saved_phone
+
+    settings = StoreSettings.query.first()
+    if fulfillment_type == "delivery":
+        outside_radius, dist_km = check_delivery_radius_warning(delivery_lat, delivery_lng, settings)
+        if outside_radius and settings is not None:
+            flash(
+                f"Notice: Your pin is ~{dist_km} km away (outside our {settings.service_radius_km:g} km standard radius). Delivery may take extra time.",
+                "info",
+            )
+
+    if payment_method == "RAZORPAY":
+        if not is_razorpay_configured(current_app.config):
+            flash(
+                "Online payment (Razorpay) is not configured right now. Please choose COD or Direct UPI.",
+                "error",
+            )
+            return redirect(url_for("store.checkout"))
+        key_id, key_secret = get_razorpay_credentials(current_app.config)
+        rzp_order = create_razorpay_order(
+            summary["total"],
+            receipt=f"cart-{user.id if user else session_key[:8]}",
+            key_id=key_id,
+            key_secret=key_secret,
+        )
+        session["pending_razorpay_checkout"] = {
+            "customer_name": customer_name,
+            "customer_phone": customer_phone,
+            "fulfillment_type": fulfillment_type,
+            "delivery_address_text": delivery_address_text,
+            "delivery_landmark": delivery_landmark,
+            "delivery_lat": delivery_lat,
+            "delivery_lng": delivery_lng,
+            "delivery_instructions": delivery_instructions,
+            "pickup_slot": pickup_slot,
+        }
+        return render_template(
+            "checkout.html",
+            cart_summary=summary,
+            form_defaults=_checkout_form_defaults(user),
+            razorpay_enabled=True,
+            razorpay_key_id=key_id,
+            razorpay_order=rzp_order,
+        )
+
+    try:
+        order = create_order_from_cart(
+            user_id=user.id if user is not None else None,
+            session_key=session_key,
+            customer_name=customer_name,
+            customer_phone=customer_phone,
+            fulfillment_type=fulfillment_type,
+            delivery_address_text=delivery_address_text,
+            delivery_landmark=delivery_landmark,
+            delivery_lat=delivery_lat,
+            delivery_lng=delivery_lng,
+            delivery_instructions=delivery_instructions,
+            pickup_slot=pickup_slot,
+            payment_method=payment_method,
+        )
+    except OrderCreationError as exc:
+        flash(str(exc), "error")
+        return redirect(url_for("store.checkout"))
+
+    if user is None:
+        _remember_guest_order_token(order.tracking_token)
+
+    flash(f"Order {order.order_number} placed!", "success")
+    return redirect(url_for("store.track_order", token=order.tracking_token))
+
+
+@store_bp.route("/track/<token>")
+def track_order(token: str):
+    order = Order.query.filter_by(tracking_token=token).first_or_404()
+    settings = StoreSettings.query.first()
+    upi_uri = ""
+    upi_qr_svg = ""
+    if order.payment_method == "UPI":
+        upi_id = settings.upi_id if settings else "zestmart@upi"
+        upi_name = settings.upi_name if settings else "ZestMart"
+        upi_uri = build_upi_uri(upi_id, upi_name, order.total_amount, order.order_number)
+        upi_qr_svg = generate_qr_svg(upi_uri)
+
+    return render_template(
+        "track.html",
+        order=order,
+        masked_phone=mask_phone(order.customer_phone),
+        upi_uri=upi_uri,
+        upi_qr_svg=upi_qr_svg,
+    )
+
+
+@store_bp.route("/track/<token>/utr", methods=["POST"])
+def submit_utr(token: str):
+    order = Order.query.filter_by(tracking_token=token).first_or_404()
+    utr = (request.form.get("utr") or "").strip()
+    if not re.fullmatch(r"[A-Za-z0-9\-_]{6,40}", utr):
+        flash("Please enter a valid 6–40 character UTR / reference number.", "error")
+        return redirect(url_for("store.track_order", token=token))
+
+    order.payment_ref = utr
+    order.payment_status = "Awaiting Verification"
+    db.session.commit()
+    flash("UTR submitted! Our store will verify your UPI payment shortly.", "success")
+    return redirect(url_for("store.track_order", token=token))
+
+
+@store_bp.route("/payment/razorpay/verify", methods=["POST"])
+def verify_razorpay_payment():
+    payload = request.get_json(silent=True)
+    is_json = payload is not None
+    data = payload if is_json else request.form
+
+    rzp_order_id = (data.get("razorpay_order_id") or "").strip()
+    rzp_payment_id = (data.get("razorpay_payment_id") or "").strip()
+    rzp_signature = (data.get("razorpay_signature") or "").strip()
+
+    _, key_secret = get_razorpay_credentials(current_app.config)
+    if not verify_razorpay_signature(rzp_order_id, rzp_payment_id, rzp_signature, key_secret):
+        if is_json:
+            return jsonify({"ok": False, "error": "Invalid Razorpay payment signature."}), 400
+        flash("Payment signature verification failed.", "error")
+        return redirect(url_for("store.checkout")), 400
+
+    pending = session.pop("pending_razorpay_checkout", {}) or {}
+    user = current_user()
+    session_key = session.get("cart_key", "")
+
+    try:
+        order = create_order_from_cart(
+            user_id=user.id if user is not None else None,
+            session_key=session_key,
+            customer_name=(data.get("customer_name") or pending.get("customer_name") or "").strip(),
+            customer_phone=(data.get("customer_phone") or pending.get("customer_phone") or "").strip(),
+            fulfillment_type=(data.get("fulfillment_type") or pending.get("fulfillment_type") or "delivery"),
+            delivery_address_text=(data.get("delivery_address_text") or pending.get("delivery_address_text") or ""),
+            delivery_landmark=(data.get("delivery_landmark") or pending.get("delivery_landmark") or ""),
+            delivery_lat=_parse_optional_float(data.get("delivery_lat")) or pending.get("delivery_lat"),
+            delivery_lng=_parse_optional_float(data.get("delivery_lng")) or pending.get("delivery_lng"),
+            delivery_instructions=(data.get("delivery_instructions") or pending.get("delivery_instructions") or ""),
+            pickup_slot=(data.get("pickup_slot") or pending.get("pickup_slot") or ""),
+            payment_method="RAZORPAY",
+            payment_status="Paid",
+            payment_ref=rzp_payment_id,
+        )
+    except OrderCreationError as exc:
+        if is_json:
+            return jsonify({"ok": False, "error": str(exc)}), 400
+        flash(str(exc), "error")
+        return redirect(url_for("store.checkout")), 400
+
+    if user is None:
+        _remember_guest_order_token(order.tracking_token)
+
+    if is_json:
+        return jsonify(
+            {
+                "ok": True,
+                "order_number": order.order_number,
+                "tracking_token": order.tracking_token,
+                "redirect_url": url_for("store.track_order", token=order.tracking_token),
+            }
+        )
+    flash(f"Payment verified! Order {order.order_number} placed.", "success")
+    return redirect(url_for("store.track_order", token=order.tracking_token))
+
+
+@store_bp.route("/orders")
+def order_history():
+    user = current_user()
+    if user is not None:
+        orders = (
+            Order.query.filter_by(user_id=user.id)
+            .order_by(Order.created_at.desc(), Order.id.desc())
+            .all()
+        )
+    else:
+        tokens = session.get("recent_order_tokens") or []
+        orders = (
+            Order.query.filter(Order.tracking_token.in_(tokens))
+            .order_by(Order.created_at.desc(), Order.id.desc())
+            .all()
+            if tokens
+            else []
+        )
+    return render_template("orders.html", orders=orders)
+
+
+@store_bp.route("/reorder/<int:order_id>", methods=["POST"])
+def reorder(order_id: int):
+    order = db.session.get(Order, order_id)
+    if order is None:
+        abort(404)
+
+    user = current_user()
+    guest_tokens = session.get("recent_order_tokens") or []
+    is_owner = (
+        (user is not None and (order.user_id == user.id or (user.phone and order.customer_phone == user.phone)))
+        or (user is None and order.tracking_token in guest_tokens)
+    )
+    if not is_owner:
+        abort(403)
+
+    owner_user_id = user.id if user is not None else None
+    session_key = None if user is not None else _ensure_cart_key()
+
+    added_count = 0
+    for oi in order.items:
+        product = db.session.get(Product, oi.product_id)
+        if product is None or not product.is_active or product.stock_qty <= 0:
+            continue
+
+        if owner_user_id is not None:
+            existing = CartItem.query.filter_by(user_id=owner_user_id, product_id=product.id).first()
+        else:
+            existing = CartItem.query.filter_by(
+                session_key=session_key, user_id=None, product_id=product.id
+            ).first()
+
+        current_qty = existing.quantity if existing is not None else 0
+        target_qty = min(current_qty + oi.quantity, product.stock_qty)
+        if target_qty <= 0:
+            continue
+
+        if existing is not None:
+            existing.quantity = target_qty
+        else:
+            db.session.add(
+                CartItem(
+                    user_id=owner_user_id,
+                    session_key=session_key,
+                    product_id=product.id,
+                    quantity=target_qty,
+                )
+            )
+        added_count += 1
+
+    db.session.commit()
+    if added_count > 0:
+        flash(f"Added {added_count} item(s) from {order.order_number} to your cart.", "success")
+    else:
+        flash("None of the items from that order are currently in stock.", "info")
+    return redirect(url_for("store.view_cart"))

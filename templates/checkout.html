@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('checkout') }} — {{ t('app_name') }}{% endblock %}
+
+{% block content %}
+<h1 style="margin-top:0;">{{ t('checkout') }}</h1>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.25rem;align-items:start;">
+    <form method="POST" action="{{ url_for('store.checkout') }}" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;padding:1.25rem;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <h2 style="margin-top:0;font-size:1.1rem;">Contact &amp; Fulfillment</h2>
+
+        <div style="margin-bottom:0.85rem;">
+            <label for="customer_name" style="display:block;font-weight:600;margin-bottom:0.25rem;">{{ t('customer_name') }}</label>
+            <input id="customer_name" name="customer_name" type="text" required value="{{ form_defaults.customer_name }}" style="width:100%;padding:0.55rem;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;">
+        </div>
+
+        <div style="margin-bottom:0.85rem;">
+            <label for="customer_phone" style="display:block;font-weight:600;margin-bottom:0.25rem;">{{ t('mobile_number') }}</label>
+            <input id="customer_phone" name="customer_phone" type="tel" required value="{{ form_defaults.customer_phone }}" placeholder="9876543210" style="width:100%;padding:0.55rem;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;">
+        </div>
+
+        <div style="margin-bottom:0.85rem;">
+            <span style="display:block;font-weight:600;margin-bottom:0.35rem;">Fulfillment</span>
+            <label style="margin-right:1rem;">
+                <input type="radio" name="fulfillment_type" value="delivery" {% if form_defaults.fulfillment_type != 'pickup' %}checked{% endif %}>
+                {{ t('home_delivery') }}
+            </label>
+            <label>
+                <input type="radio" name="fulfillment_type" value="pickup" {% if form_defaults.fulfillment_type == 'pickup' %}checked{% endif %}>
+                {{ t('store_pickup') }}
+            </label>
+        </div>
+
+        <div style="margin-bottom:0.85rem;">
+            <label for="delivery_address_text" style="display:block;font-weight:600;margin-bottom:0.25rem;">{{ t('street_address') }}</label>
+            <input id="delivery_address_text" name="delivery_address_text" type="text" value="{{ form_defaults.delivery_address_text }}" style="width:100%;padding:0.55rem;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;">
+        </div>
+
+        <div style="margin-bottom:0.85rem;">
+            <label for="delivery_landmark" style="display:block;font-weight:600;margin-bottom:0.25rem;">{{ t('landmark') }}</label>
+            <input id="delivery_landmark" name="delivery_landmark" type="text" value="{{ form_defaults.delivery_landmark }}" style="width:100%;padding:0.55rem;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;">
+        </div>
+
+        <input type="hidden" name="delivery_lat" value="{{ form_defaults.delivery_lat }}">
+        <input type="hidden" name="delivery_lng" value="{{ form_defaults.delivery_lng }}">
+
+        <div style="margin-bottom:0.85rem;">
+            <label for="delivery_instructions" style="display:block;font-weight:600;margin-bottom:0.25rem;">{{ t('delivery_instructions') }}</label>
+            <input id="delivery_instructions" name="delivery_instructions" type="text" value="{{ form_defaults.delivery_instructions }}" style="width:100%;padding:0.55rem;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;">
+        </div>
+
+        <div style="margin-bottom:0.85rem;">
+            <label for="pickup_slot" style="display:block;font-weight:600;margin-bottom:0.25rem;">{{ t('pickup_slot') }}</label>
+            <select id="pickup_slot" name="pickup_slot" style="width:100%;padding:0.55rem;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;">
+                <option value="Within 30 mins">Within 30 mins</option>
+                <option value="10:00 AM - 12:00 PM">10:00 AM - 12:00 PM</option>
+                <option value="5:00 PM - 7:00 PM">5:00 PM - 7:00 PM</option>
+                <option value="7:00 PM - 9:00 PM">7:00 PM - 9:00 PM</option>
+            </select>
+        </div>
+
+        <div style="margin-bottom:0.85rem;">
+            <span style="display:block;font-weight:600;margin-bottom:0.35rem;">Payment Method</span>
+            <label style="display:block;margin-bottom:0.3rem;">
+                <input type="radio" name="payment_method" value="COD" checked>
+                {{ t('cod') }}
+            </label>
+            <label style="display:block;margin-bottom:0.3rem;">
+                <input type="radio" name="payment_method" value="UPI">
+                {{ t('upi') }}
+            </label>
+            {% if razorpay_enabled %}
+                <label style="display:block;">
+                    <input type="radio" name="payment_method" value="RAZORPAY">
+                    {{ t('razorpay') }}
+                </label>
+            {% endif %}
+        </div>
+
+        {% if not current_user %}
+            <div style="margin-bottom:1rem;">
+                <label>
+                    <input type="checkbox" name="save_details" value="1">
+                    {{ t('save_details') }}
+                </label>
+            </div>
+        {% endif %}
+
+        <button type="submit" style="width:100%;padding:0.75rem;background:#15803d;color:#ffffff;border:none;border-radius:8px;font-weight:700;cursor:pointer;">
+            {{ t('place_order') }}
+        </button>
+    </form>
+
+    <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;padding:1.25rem;">
+        <h2 style="margin-top:0;font-size:1.1rem;">Order Summary</h2>
+        {% for item in cart_summary["items"] %}
+            <div style="display:flex;justify-content:space-between;margin-bottom:0.45rem;">
+                <span>{{ item.product.name_en }} × {{ item.quantity }}</span>
+                <span>₹{{ item.line_total }}</span>
+            </div>
+        {% endfor %}
+        <hr style="border:none;border-top:1px solid #e2e8f0;margin:0.75rem 0;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:0.4rem;">
+            <span>{{ t('subtotal') }}</span>
+            <span>₹{{ cart_summary.subtotal }}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:0.4rem;">
+            <span>{{ t('delivery_fee') }} (Home Delivery)</span>
+            <span>₹{{ cart_summary.delivery_fee }}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-weight:700;font-size:1.1rem;">
+            <span>{{ t('total') }}</span>
+            <span>₹{{ cart_summary.total }}</span>
+        </div>
+        {% if session.get("guest_otp_prompt_phone") and not current_user %}
+            <div style="margin-top:1rem;padding:0.75rem;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;font-size:0.9rem;">
+                Saved number {{ session.get("guest_otp_prompt_phone") }}.
+                <a href="{{ url_for('auth.login', next='/checkout') }}">Link with 1-tap OTP</a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

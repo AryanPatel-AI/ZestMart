@@ -1,31 +1,50 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Your Orders</title>
-    <style>
-        body { font-family: Arial; padding:30px; background:#f3f3f3; }
-        .order {
-            background:white;
-            padding:20px;
-            margin-bottom:15px;
-            border-radius:10px;
-            box-shadow:0 5px 15px rgba(0,0,0,0.1);
-        }
-    </style>
-</head>
-<body>
+{% extends "base.html" %}
 
-<h2>Your Orders</h2>
+{% block title %}{{ t('my_orders') }} — {{ t('app_name') }}{% endblock %}
 
-{% for order in orders %}
-<div class="order">
-    <p><strong>Order ID:</strong> {{ order.id }}</p>
-    <p><strong>Total:</strong> ₹ {{ order.total }}</p>
-    <p><strong>Date:</strong> {{ order.date }}</p>
-</div>
-{% endfor %}
+{% block content %}
+<h1 style="margin-top:0;">{{ t('my_orders') }}</h1>
 
-<a href="/">Back to Home</a>
+{% if not current_user %}
+    <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:1rem;margin-bottom:1rem;">
+        <p style="margin:0 0 0.5rem 0;">Sign in with your mobile OTP to view all your past orders and reorder in one tap.</p>
+        <a href="{{ url_for('auth.login', next='/orders') }}" style="display:inline-block;padding:0.5rem 0.9rem;background:#15803d;color:#ffffff;border-radius:8px;text-decoration:none;font-weight:600;">
+            {{ t('login') }}
+        </a>
+    </div>
+{% endif %}
 
-</body>
-</html>
+{% if orders %}
+    {% for order in orders %}
+        <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;padding:1rem;margin-bottom:1rem;">
+            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;">
+                <div>
+                    <strong>{{ order.order_number }}</strong> — {{ order.status }}
+                    <div style="font-size:0.85rem;color:#64748b;">
+                        {{ order.created_at.strftime('%d %b %Y, %I:%M %p') }} · {{ order.payment_method }} ({{ order.payment_status }})
+                    </div>
+                </div>
+                <div style="font-weight:700;">₹{{ order.total_amount }}</div>
+            </div>
+            <div style="margin-top:0.75rem;display:flex;gap:0.65rem;flex-wrap:wrap;">
+                <a href="{{ url_for('store.track_order', token=order.tracking_token) }}" style="padding:0.45rem 0.85rem;border:1px solid #cbd5e1;border-radius:8px;text-decoration:none;color:#0f172a;">
+                    {{ t('track_order') }}
+                </a>
+                <form method="POST" action="{{ url_for('store.reorder', order_id=order.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" style="padding:0.45rem 0.85rem;background:#15803d;color:#ffffff;border:none;border-radius:8px;cursor:pointer;">
+                        {{ t('reorder_all') }}
+                    </button>
+                </form>
+            </div>
+        </div>
+    {% endfor %}
+{% else %}
+    <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;padding:1.5rem;text-align:center;">
+        <p style="margin-top:0;">No orders found yet.</p>
+        <a href="{{ url_for('store.index') }}" style="display:inline-block;padding:0.6rem 1rem;background:#15803d;color:#ffffff;border-radius:8px;text-decoration:none;font-weight:600;">
+            {{ t('continue_shopping') }}
+        </a>
+    </div>
+{% endif %}
+{% endblock %}

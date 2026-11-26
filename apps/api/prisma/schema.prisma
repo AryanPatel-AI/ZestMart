@@ -1,0 +1,592 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CUSTOMER
+  ADMIN
+  STAFF
+  DELIVERY_PARTNER
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  CONFIRMED
+  ACCEPTED
+  PICKING
+  PACKED
+  ASSIGNED
+  PICKED_UP
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+  REFUND_PENDING
+  REFUNDED
+}
+
+enum PaymentMethod {
+  UPI_GATEWAY
+  COD
+}
+
+enum PaymentStatus {
+  PENDING
+  CAPTURED
+  FAILED
+  REFUNDED
+}
+
+enum DeliveryStatus {
+  ASSIGNED
+  ACCEPTED
+  REJECTED
+  PICKED_UP
+  OUT_FOR_DELIVERY
+  DELIVERED
+}
+
+enum RefundStatus {
+  PENDING
+  PROCESSED
+  FAILED
+}
+
+enum CouponType {
+  FLAT
+  PERCENTAGE
+}
+
+model User {
+  id            String   @id @default(uuid()) @db.Uuid
+  name          String?
+  phone         String   @unique
+  email         String?
+  role          UserRole @default(CUSTOMER)
+  isActive      Boolean  @default(true)
+  marketingOptIn Boolean @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  sessions        UserSession[]
+  addresses       Address[]
+  carts           Cart[]
+  orders          Order[]
+  reviews         Review[]
+  notifications   Notification[]
+  auditLogs       AuditLog[]
+  deliveryPartner DeliveryPartner?
+
+  @@index([phone])
+  @@index([role])
+  @@map("users")
+}
+
+model UserSession {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  tokenHash String   @unique
+  userAgent String?
+  ipAddress String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("user_sessions")
+}
+
+model Address {
+  id            String   @id @default(uuid()) @db.Uuid
+  userId        String   @db.Uuid
+  label         String   @default("Home")
+  recipientName String
+  phone         String
+  houseNo       String
+  building      String?
+  street        String
+  landmark      String?
+  locality      String
+  city          String
+  pincode       String
+  latitude      Float
+  longitude     Float
+  isDefault     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders Order[]
+
+  @@index([userId])
+  @@index([pincode])
+  @@map("addresses")
+}
+
+model Store {
+  id               String   @id @default(uuid()) @db.Uuid
+  name             String
+  code             String   @unique
+  address          String
+  city             String
+  pincode          String
+  latitude         Float
+  longitude        Float
+  openTime         String   @default("06:00")
+  closeTime        String   @default("23:30")
+  isAcceptingOrders Boolean @default(true)
+  isActive         Boolean  @default(true)
+  baseDeliveryFeePaise Int  @default(2000)
+  freeDeliveryAbovePaise Int @default(29900)
+  handlingFeePaise Int      @default(500)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  serviceableAreas ServiceableArea[]
+  inventory        StoreInventory[]
+  prices           ProductPrice[]
+  carts            Cart[]
+  orders           Order[]
+  deliveryPartners DeliveryPartner[]
+
+  @@index([pincode])
+  @@index([isActive])
+  @@map("stores")
+}
+
+model ServiceableArea {
+  id               String   @id @default(uuid()) @db.Uuid
+  storeId          String   @db.Uuid
+  pincode          String
+  locality         String
+  deliveryRadiusKm Float    @default(5.0)
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@unique([storeId, pincode])
+  @@index([pincode])
+  @@map("serviceable_areas")
+}
+
+model Category {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String
+  slug        String   @unique
+  description String?
+  imageUrl    String
+  parentId    String?  @db.Uuid
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children Category[] @relation("CategoryTree")
+  products Product[]
+
+  @@index([parentId])
+  @@index([slug])
+  @@map("categories")
+}
+
+model Product {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String
+  slug        String   @unique
+  description String
+  brand       String
+  categoryId  String   @db.Uuid
+  sku         String   @unique
+  barcode     String?
+  unitLabel   String
+  taxPercent  Float    @default(0)
+  isTrending  Boolean  @default(false)
+  isBestSeller Boolean @default(false)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  category   Category         @relation(fields: [categoryId], references: [id])
+  images     ProductImage[]
+  variants   ProductVariant[]
+  inventory  StoreInventory[]
+  prices     ProductPrice[]
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+  reviews    Review[]
+
+  @@index([name])
+  @@index([categoryId])
+  @@index([isActive])
+  @@map("products")
+}
+
+model ProductImage {
+  id        String  @id @default(uuid()) @db.Uuid
+  productId String  @db.Uuid
+  imageUrl  String
+  altText   String?
+  sortOrder Int     @default(0)
+  isPrimary Boolean @default(false)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@map("product_images")
+}
+
+model ProductVariant {
+  id        String  @id @default(uuid()) @db.Uuid
+  productId String  @db.Uuid
+  name      String
+  sku       String  @unique
+  unitLabel String
+  isActive  Boolean @default(true)
+
+  product    Product          @relation(fields: [productId], references: [id], onDelete: Cascade)
+  inventory  StoreInventory[]
+  prices     ProductPrice[]
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+
+  @@index([productId])
+  @@map("product_variants")
+}
+
+model StoreInventory {
+  id               String   @id @default(uuid()) @db.Uuid
+  storeId          String   @db.Uuid
+  productId        String   @db.Uuid
+  variantId        String?  @db.Uuid
+  availableQty     Int      @default(0)
+  reservedQty      Int      @default(0)
+  lowStockThreshold Int     @default(10)
+  updatedAt        DateTime @updatedAt
+
+  store     Store           @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  product   Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant   ProductVariant? @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  movements StockMovement[]
+
+  @@unique([storeId, productId, variantId])
+  @@index([storeId])
+  @@index([productId])
+  @@map("store_inventory")
+}
+
+model StockMovement {
+  id          String   @id @default(uuid()) @db.Uuid
+  inventoryId String   @db.Uuid
+  delta       Int
+  reason      String
+  referenceId String?
+  createdAt   DateTime @default(now())
+
+  inventory StoreInventory @relation(fields: [inventoryId], references: [id], onDelete: Cascade)
+
+  @@index([inventoryId])
+  @@map("stock_movements")
+}
+
+model ProductPrice {
+  id                String   @id @default(uuid()) @db.Uuid
+  storeId           String   @db.Uuid
+  productId         String   @db.Uuid
+  variantId         String?  @db.Uuid
+  mrpPaise          Int
+  sellingPricePaise Int
+  updatedAt         DateTime @updatedAt
+
+  store   Store           @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  product Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant ProductVariant? @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([storeId, productId, variantId])
+  @@index([storeId, productId])
+  @@map("product_prices")
+}
+
+model Cart {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  storeId   String   @db.Uuid
+  couponId  String?  @db.Uuid
+  updatedAt DateTime @updatedAt
+
+  user   User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  store  Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  coupon Coupon?    @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  items  CartItem[]
+
+  @@unique([userId, storeId])
+  @@map("carts")
+}
+
+model CartItem {
+  id        String   @id @default(uuid()) @db.Uuid
+  cartId    String   @db.Uuid
+  productId String   @db.Uuid
+  variantId String?  @db.Uuid
+  quantity  Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  cart    Cart            @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant ProductVariant? @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, productId, variantId])
+  @@map("cart_items")
+}
+
+model Coupon {
+  id               String     @id @default(uuid()) @db.Uuid
+  code             String     @unique
+  description      String
+  type             CouponType
+  discountValue    Int
+  maxDiscountPaise Int?
+  minOrderPaise    Int        @default(0)
+  usageLimit       Int?
+  usedCount        Int        @default(0)
+  expiresAt        DateTime
+  isActive         Boolean    @default(true)
+  createdAt        DateTime   @default(now())
+
+  carts  Cart[]
+  orders Order[]
+
+  @@index([code])
+  @@map("coupons")
+}
+
+model Order {
+  id               String        @id @default(uuid()) @db.Uuid
+  orderNumber      String        @unique
+  userId           String        @db.Uuid
+  storeId          String        @db.Uuid
+  addressId        String?       @db.Uuid
+  couponId         String?       @db.Uuid
+  idempotencyKey   String        @unique
+  status           OrderStatus   @default(PENDING_PAYMENT)
+  paymentMethod    PaymentMethod
+  subtotalPaise    Int
+  discountPaise    Int           @default(0)
+  deliveryFeePaise Int           @default(0)
+  handlingFeePaise Int           @default(0)
+  taxPaise         Int           @default(0)
+  totalPaise       Int
+  estimatedMins    Int           @default(12)
+  addressSnapshot  Json
+  notes            String?
+  cancelledReason  String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  user          User                 @relation(fields: [userId], references: [id])
+  store         Store                @relation(fields: [storeId], references: [id])
+  address       Address?             @relation(fields: [addressId], references: [id], onDelete: SetNull)
+  coupon        Coupon?              @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  items         OrderItem[]
+  payments      Payment[]
+  delivery      Delivery?
+  statusHistory OrderStatusHistory[]
+  refunds       Refund[]
+
+  @@index([userId])
+  @@index([storeId])
+  @@index([status])
+  @@index([orderNumber])
+  @@map("orders")
+}
+
+model OrderItem {
+  id              String   @id @default(uuid()) @db.Uuid
+  orderId         String   @db.Uuid
+  productId       String?  @db.Uuid
+  variantId       String?  @db.Uuid
+  productName     String
+  brand           String
+  unitLabel       String
+  imageUrl        String?
+  quantity        Int
+  mrpPaise        Int
+  unitPricePaise  Int
+  lineTotalPaise  Int
+
+  order   Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  variant ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model OrderStatusHistory {
+  id        String      @id @default(uuid()) @db.Uuid
+  orderId   String      @db.Uuid
+  status    OrderStatus
+  note      String?
+  actorId   String?     @db.Uuid
+  createdAt DateTime    @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("order_status_history")
+}
+
+model Payment {
+  id                String        @id @default(uuid()) @db.Uuid
+  orderId           String        @db.Uuid
+  gateway           String        @default("UPI_GATEWAY")
+  gatewayOrderId    String?       @unique
+  gatewayPaymentId  String?       @unique
+  utrNumber         String?
+  upiId             String?
+  amountPaise       Int
+  status            PaymentStatus @default(PENDING)
+  rawPayload        Json?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("payments")
+}
+
+model Refund {
+  id              String       @id @default(uuid()) @db.Uuid
+  orderId         String       @db.Uuid
+  amountPaise     Int
+  reason          String
+  gatewayRefundId String?
+  status          RefundStatus @default(PENDING)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("refunds")
+}
+
+model DeliveryPartner {
+  id              String   @id @default(uuid()) @db.Uuid
+  userId          String   @unique @db.Uuid
+  storeId         String?  @db.Uuid
+  vehicleType     String   @default("Bike")
+  vehicleNumber   String?
+  isAvailable     Boolean  @default(true)
+  currentLat      Float?
+  currentLng      Float?
+  earningsPaise   Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  store      Store?     @relation(fields: [storeId], references: [id], onDelete: SetNull)
+  deliveries Delivery[]
+
+  @@index([storeId, isAvailable])
+  @@map("delivery_partners")
+}
+
+model Delivery {
+  id          String         @id @default(uuid()) @db.Uuid
+  orderId     String         @unique @db.Uuid
+  partnerId   String         @db.Uuid
+  status      DeliveryStatus @default(ASSIGNED)
+  currentLat  Float?
+  currentLng  Float?
+  payoutPaise Int            @default(3500)
+  assignedAt  DateTime       @default(now())
+  pickedUpAt  DateTime?
+  deliveredAt DateTime?
+
+  order   Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  partner DeliveryPartner @relation(fields: [partnerId], references: [id])
+
+  @@index([partnerId])
+  @@map("deliveries")
+}
+
+model Banner {
+  id        String   @id @default(uuid()) @db.Uuid
+  title     String
+  subtitle  String?
+  ctaText   String   @default("Shop Now")
+  imageUrl  String
+  linkUrl   String   @default("/categories")
+  placement String   @default("HERO")
+  bgColor   String   @default("#0c831f")
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive, placement])
+  @@map("banners")
+}
+
+model Review {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  productId String   @db.Uuid
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@map("reviews")
+}
+
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  title     String
+  message   String
+  type      String    @default("ORDER")
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @db.Uuid
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model PlatformSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+
+  @@map("platform_settings")
+}

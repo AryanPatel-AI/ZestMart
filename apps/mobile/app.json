@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "ZestMart",
+    "slug": "zestmart-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "platforms": ["ios", "android"],
+    "ios": {
+      "bundleIdentifier": "com.zestmart.app",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.zestmart.app"
+    }
+  }
+}

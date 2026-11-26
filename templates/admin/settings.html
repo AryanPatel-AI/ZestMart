@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Store Settings - {{ t('app_name') }}{% endblock %}
+{% block content %}
+<h1>Store Settings</h1>
+<form method="post" style="background:#fff;padding:1.25rem;border-radius:10px;border:1px solid #e2e8f0;max-width:600px;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div style="margin-bottom:0.75rem;">
+        <label>Store Name</label>
+        <input type="text" name="store_name" value="{{ settings.store_name }}" required style="width:100%;padding:0.5rem;">
+    </div>
+    <div style="margin-bottom:0.75rem;">
+        <label>Store Address</label>
+        <input type="text" name="store_address" value="{{ settings.store_address }}" required style="width:100%;padding:0.5rem;">
+    </div>
+    <div style="margin-bottom:0.75rem;">
+        <label>Store Phone</label>
+        <input type="text" name="store_phone" value="{{ settings.store_phone }}" required style="width:100%;padding:0.5rem;">
+    </div>
+    <div style="margin-bottom:0.75rem;">
+        <label>UPI ID</label>
+        <input type="text" name="upi_id" value="{{ settings.upi_id }}" required style="width:100%;padding:0.5rem;">
+    </div>
+    <div style="margin-bottom:0.75rem;">
+        <label>UPI Payee Name</label>
+        <input type="text" name="upi_name" value="{{ settings.upi_name }}" required style="width:100%;padding:0.5rem;">
+    </div>
+    <div style="margin-bottom:0.75rem;">
+        <label>Flat Delivery Fee (₹)</label>
+        <input type="number" name="flat_delivery_fee" value="{{ settings.flat_delivery_fee }}" required style="width:100%;padding:0.5rem;">
+    </div>
+    <div style="margin-bottom:0.75rem;">
+        <label>Free Delivery Threshold (₹)</label>
+        <input type="number" name="free_delivery_threshold" value="{{ settings.free_delivery_threshold }}" required style="width:100%;padding:0.5rem;">
+    </div>
+    <div style="margin-bottom:0.75rem;">
+        <label>Service Radius (km)</label>
+        <input type="number" step="0.5" name="service_radius_km" value="{{ settings.service_radius_km }}" required style="width:100%;padding:0.5rem;">
+    </div>
+    <button type="submit" style="padding:0.6rem 1.2rem;background:#15803d;color:#fff;border:none;border-radius:6px;font-weight:600;">Save Settings</button>
+</form>
+{% endblock %}

@@ -7,6 +7,7 @@ from flask import Flask, abort, request, session
 from zestmart.auth_utils import current_user
 from zestmart.i18n import get_lang, t
 from zestmart.models import Category, Product, StoreSettings, User, db
+from zestmart.routes.admin import admin_bp
 from zestmart.routes.auth import auth_bp
 from zestmart.routes.store import get_cart_summary, store_bp
 
@@ -385,6 +386,7 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(store_bp)
+    app.register_blueprint(admin_bp)
 
     with app.app_context():
         db.create_all()

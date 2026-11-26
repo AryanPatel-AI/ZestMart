@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Manage Orders - {{ t('app_name') }}{% endblock %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+    <h1 style="margin:0;">Orders</h1>
+    <a href="{{ url_for('admin.dashboard') }}">Back to Dashboard</a>
+</div>
+
+{% for order in orders %}
+<div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:1rem;margin-bottom:1rem;">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:0.5rem;">
+        <strong>{{ order.order_number }} — {{ order.customer_name }} ({{ order.customer_phone }})</strong>
+        <span>Status: <strong>{{ order.status }}</strong> | Total: <strong>₹{{ order.total_amount }}</strong> | {{ order.payment_method }} ({{ order.payment_status }})</span>
+    </div>
+    <div style="margin-top:0.75rem;display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
+        <form method="post" action="{{ url_for('admin.update_order_status', order_id=order.id) }}" style="display:flex;flex-wrap:wrap;gap:0.4rem;align-items:center;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <select name="status" style="padding:0.35rem;border:1px solid #cbd5e1;border-radius:6px;">
+                <option value="Accepted">Accepted</option>
+                <option value="Preparing">Preparing</option>
+                {% if order.fulfillment_type == 'pickup' %}
+                <option value="Ready for Pickup">Ready for Pickup</option>
+                {% else %}
+                <option value="Out for Delivery">Out for Delivery</option>
+                {% endif %}
+                <option value="Delivered">Delivered</option>
+                <option value="Rejected">Rejected</option>
+            </select>
+            <input type="text" name="rider_name" placeholder="Rider name" style="padding:0.35rem;border:1px solid #cbd5e1;border-radius:6px;">
+            <input type="text" name="reason" placeholder="Rejection reason" style="padding:0.35rem;border:1px solid #cbd5e1;border-radius:6px;">
+            <button type="submit" style="padding:0.4rem 0.75rem;background:#15803d;color:#fff;border:none;border-radius:6px;cursor:pointer;">Update</button>
+        </form>
+        {% if order.payment_status != 'Paid' %}
+        <form method="post" action="{{ url_for('admin.verify_upi_payment', order_id=order.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" style="padding:0.4rem 0.75rem;background:#1d4ed8;color:#fff;border:none;border-radius:6px;cursor:pointer;">Mark Paid</button>
+        </form>
+        {% endif %}
+        <a href="{{ wa_links[order.id] }}" target="_blank" rel="noopener" style="padding:0.4rem 0.75rem;background:#16a34a;color:#fff;border-radius:6px;text-decoration:none;">WhatsApp Update</a>
+    </div>
+</div>
+{% else %}
+<p>No orders found.</p>
+{% endfor %}
+{% endblock %}

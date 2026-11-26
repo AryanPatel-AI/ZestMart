@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import secrets
+from urllib.parse import quote
 
 from zestmart.models import (
     CartItem,
@@ -202,3 +203,53 @@ def create_order_from_cart(
     except Exception:
         db.session.rollback()
         raise
+
+
+def transition_order_status(
+    order: Order,
+    next_status: str,
+    reason: str = "",
+    rider_name: str = "",
+) -> Order:
+    """
+    Transition an order to next_status enforcing ORDER_TRANSITIONS.
+    Restores Product.stock_qty once when transitioning to 'Rejected'.
+    Raises ValueError on invalid transitions.
+    """
+    target_status = (next_status or "").strip()
+    if not order.can_transition_to(target_status):
+        raise ValueError(f"Cannot transition order from '{order.status}' to '{target_status}'.")
+
+    if target_status == "Rejected":
+        for item in order.items:
+            product = db.session.get(Product, item.product_id)
+            if product is not None:
+                product.stock_qty += int(item.quantity)
+        if reason and reason.strip():
+            order.rejection_reason = reason.strip()
+
+    if rider_name and rider_name.strip():
+        order.assigned_rider_name = rider_name.strip()
+
+    if target_status == "Delivered" and order.payment_method == "COD":
+        order.payment_status = "Paid"
+
+    order.status = target_status
+    db.session.commit()
+    return order
+
+
+def build_whatsapp_order_url(order: Order, tracking_url: str, store_name: str) -> str:
+    """Build a WhatsApp click-to-chat URL with order summary and tracking link."""
+    digits = "".join(ch for ch in (order.customer_phone or "") if ch.isdigit())
+    wa_phone = f"91{digits[-10:]}" if len(digits) >= 10 else ""
+    message = (
+        f"Namaste from {store_name}! "
+        f"Order {order.order_number} status: {order.status}. "
+        f"Total: ₹{order.total_amount}. "
+        f"Track here: {tracking_url}"
+    )
+    encoded = quote(message, safe="")
+    if wa_phone:
+        return f"https://wa.me/{wa_phone}?text={encoded}"
+    return f"https://wa.me/?text={encoded}"

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard - {{ t('app_name') }}{% endblock %}
+{% block content %}
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem;margin-bottom:1.25rem;">
+    <h1 style="margin:0;">Store Operations</h1>
+    <div style="display:flex;flex-wrap:wrap;gap:0.6rem;">
+        <a href="{{ url_for('admin.orders_list') }}" style="padding:0.5rem 0.85rem;background:#15803d;color:#fff;border-radius:6px;text-decoration:none;">Orders</a>
+        <a href="{{ url_for('admin.products_list') }}" style="padding:0.5rem 0.85rem;background:#0f172a;color:#fff;border-radius:6px;text-decoration:none;">Products</a>
+        {% if current_user.role == 'admin' %}
+            <a href="{{ url_for('admin.reports') }}" style="padding:0.5rem 0.85rem;background:#1d4ed8;color:#fff;border-radius:6px;text-decoration:none;">Profit Reports</a>
+            <a href="{{ url_for('admin.store_settings') }}" style="padding:0.5rem 0.85rem;background:#475569;color:#fff;border-radius:6px;text-decoration:none;">Settings</a>
+            <a href="{{ url_for('admin.staff_management') }}" style="padding:0.5rem 0.85rem;background:#475569;color:#fff;border-radius:6px;text-decoration:none;">Staff</a>
+        {% endif %}
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-bottom:1.5rem;">
+    <div style="background:#fff;padding:1rem;border-radius:10px;border:1px solid #e2e8f0;">
+        <div style="font-size:0.85rem;color:#64748b;">Pending / Active Orders</div>
+        <div style="font-size:1.75rem;font-weight:700;">{{ pending_orders }}</div>
+    </div>
+    <div style="background:#fff;padding:1rem;border-radius:10px;border:1px solid #e2e8f0;">
+        <div style="font-size:0.85rem;color:#64748b;">Low Stock Products</div>
+        <div style="font-size:1.75rem;font-weight:700;">{{ low_stock_count }}</div>
+    </div>
+</div>
+
+<h2>Recent Orders</h2>
+<div style="background:#fff;border-radius:10px;border:1px solid #e2e8f0;overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:0.92rem;">
+        <thead>
+            <tr style="background:#f1f5f9;text-align:left;">
+                <th style="padding:0.65rem;">Order #</th>
+                <th style="padding:0.65rem;">Customer</th>
+                <th style="padding:0.65rem;">Total</th>
+                <th style="padding:0.65rem;">Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for order in recent_orders %}
+            <tr style="border-top:1px solid #e2e8f0;">
+                <td style="padding:0.65rem;">{{ order.order_number }}</td>
+                <td style="padding:0.65rem;">{{ order.customer_name }} ({{ order.customer_phone }})</td>
+                <td style="padding:0.65rem;">₹{{ order.total_amount }}</td>
+                <td style="padding:0.65rem;">{{ order.status }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" style="padding:1rem;color:#64748b;">No orders yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

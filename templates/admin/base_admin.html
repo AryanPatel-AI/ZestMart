@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
+    <title>{% block title %}Admin — {{ t('app_name') }}{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='icons/icon-192.svg') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div class="zm-admin-shell">
+    <aside class="zm-admin-sidebar" aria-label="Admin navigation">
+        <a href="{{ url_for('admin.dashboard') }}" class="zm-admin-brand">
+            {{ t('app_name') }} Admin
+        </a>
+        {% if current_user %}
+            <div style="font-size:0.82rem;color:#94a3b8;">
+                {{ current_user.name or current_user.username }} ({{ current_user.role }})
+            </div>
+        {% endif %}
+        <nav class="zm-admin-nav">
+            <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('admin.orders_list') }}">Orders</a>
+            <a href="{{ url_for('admin.products_list') }}">Products &amp; Stock</a>
+            {% if current_user and current_user.role == 'admin' %}
+                <a href="{{ url_for('admin.reports') }}">Profit Reports</a>
+                <a href="{{ url_for('admin.store_settings') }}">Store Settings</a>
+                <a href="{{ url_for('admin.staff_management') }}">Staff</a>
+            {% endif %}
+            <a href="{{ url_for('store.index') }}">View Storefront</a>
+            <a href="{{ url_for('auth.logout') }}">{{ t('logout') }}</a>
+        </nav>
+    </aside>
+
+    <main class="zm-admin-content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="zm-flash-list" role="status" aria-live="polite">
+                    {% for category, message in messages %}
+                        <div class="zm-flash zm-flash-{{ 'error' if category == 'error' else ('info' if category == 'info' else 'success') }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+</div>
+</body>
+</html>

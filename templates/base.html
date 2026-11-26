@@ -3,48 +3,54 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#15803d">
     <title>{% block title %}{{ t('app_name') }}{% endblock %}</title>
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='icons/icon-192.svg') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_head %}{% endblock %}
 </head>
-<body style="margin:0;font-family:system-ui,-apple-system,sans-serif;background:#f8fafc;color:#0f172a;">
+<body>
 
-<header style="background:#15803d;color:#ffffff;padding:0.85rem 1.25rem;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem;">
-    <div>
-        <a href="{{ url_for('store.index') }}" style="color:#ffffff;text-decoration:none;font-size:1.25rem;font-weight:700;">
-            {{ t('app_name') }}
-        </a>
-        <div style="font-size:0.8rem;opacity:0.9;">{{ t('tagline') }}</div>
-    </div>
-    <nav style="display:flex;flex-wrap:wrap;align-items:center;gap:0.9rem;font-size:0.95rem;">
-        <a href="{{ url_for('store.index') }}" style="color:#ffffff;text-decoration:none;">{{ t('continue_shopping') }}</a>
-        <a href="{{ url_for('store.view_cart') }}" style="color:#ffffff;text-decoration:none;font-weight:600;">
-            {{ t('cart') }} ({{ cart_summary.item_count }})
-        </a>
-        <a href="/orders" style="color:#ffffff;text-decoration:none;">{{ t('my_orders') }}</a>
-        {% if current_user %}
-            {% if current_user.role in ('admin', 'cashier') %}
-                <a href="/admin" style="color:#fef08a;text-decoration:none;font-weight:600;">{{ t('admin_portal') }}</a>
+<header class="zm-header">
+    <div class="zm-header-inner">
+        <div class="zm-brand">
+            <a href="{{ url_for('store.index') }}" class="zm-brand-link">
+                <span>{{ t('app_name') }}</span>
+            </a>
+            <div class="zm-tagline">{{ t('tagline') }}</div>
+        </div>
+        <nav class="zm-nav" aria-label="Main navigation">
+            <a href="{{ url_for('store.index') }}">{{ t('continue_shopping') }}</a>
+            <a href="{{ url_for('store.view_cart') }}" class="zm-nav-cart" aria-label="{{ t('cart') }} ({{ cart_summary.item_count }})">
+                {{ t('cart') }} ({{ cart_summary.item_count }})
+            </a>
+            <a href="/orders">{{ t('my_orders') }}</a>
+            {% if current_user %}
+                {% if current_user.role in ('admin', 'cashier') %}
+                    <a href="/admin" class="zm-nav-admin">{{ t('admin_portal') }}</a>
+                {% endif %}
+                <span>{{ current_user.name or current_user.phone or current_user.username }}</span>
+                <a href="{{ url_for('auth.logout') }}">{{ t('logout') }}</a>
+            {% else %}
+                <a href="{{ url_for('auth.login') }}">{{ t('login') }}</a>
+                <a href="{{ url_for('auth.register') }}">{{ t('register') }}</a>
             {% endif %}
-            <span style="opacity:0.9;">{{ current_user.name or current_user.phone or current_user.username }}</span>
-            <a href="{{ url_for('auth.logout') }}" style="color:#ffffff;text-decoration:none;">{{ t('logout') }}</a>
-        {% else %}
-            <a href="{{ url_for('auth.login') }}" style="color:#ffffff;text-decoration:none;">{{ t('login') }}</a>
-            <a href="{{ url_for('auth.register') }}" style="color:#ffffff;text-decoration:none;">{{ t('register') }}</a>
-        {% endif %}
-        <span style="border-left:1px solid rgba(255,255,255,0.4);padding-left:0.6rem;">
-            <a href="{{ url_for('auth.set_language', lang_code='en', next=request.full_path.rstrip('?')) }}" style="color:#ffffff;text-decoration:{% if current_lang == 'en' %}underline{% else %}none{% endif %};">EN</a>
-            /
-            <a href="{{ url_for('auth.set_language', lang_code='hi', next=request.full_path.rstrip('?')) }}" style="color:#ffffff;text-decoration:{% if current_lang == 'hi' %}underline{% else %}none{% endif %};">हिन्दी</a>
-        </span>
-    </nav>
+            <span class="zm-lang-switch" aria-label="Language toggle">
+                <a href="{{ url_for('auth.set_language', lang_code='en', next=request.path) }}" class="{% if current_lang == 'en' %}is-active{% endif %}">EN</a>
+                <span aria-hidden="true">/</span>
+                <a href="{{ url_for('auth.set_language', lang_code='hi', next=request.path) }}" class="{% if current_lang == 'hi' %}is-active{% endif %}">हिन्दी</a>
+            </span>
+        </nav>
+    </div>
 </header>
 
-<main style="max-width:1120px;margin:0 auto;padding:1.25rem;">
+<main class="zm-main">
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
-            <div style="margin-bottom:1rem;">
+            <div class="zm-flash-list" role="status" aria-live="polite">
                 {% for category, message in messages %}
-                    <div style="padding:0.65rem 0.9rem;margin-bottom:0.5rem;border-radius:8px;background:{% if category == 'error' %}#fee2e2;color:#991b1b{% elif category == 'info' %}#fef3c7;color:#92400e{% else %}#dcfce7;color:#166534{% endif %};">
+                    <div class="zm-flash zm-flash-{{ 'error' if category == 'error' else ('info' if category == 'info' else 'success') }}">
                         {{ message }}
                     </div>
                 {% endfor %}
@@ -55,5 +61,25 @@
     {% block content %}{% endblock %}
 </main>
 
+{% if cart_summary.item_count > 0 and request.endpoint not in ('store.view_cart', 'store.checkout') %}
+<div class="zm-sticky-cart" role="region" aria-label="Cart summary">
+    <div>
+        <strong>{{ cart_summary.item_count }} item(s)</strong> · ₹{{ cart_summary.subtotal }}
+    </div>
+    <a href="{{ url_for('store.view_cart') }}" class="zm-btn zm-btn-primary">
+        {{ t('cart') }} →
+    </a>
+</div>
+{% endif %}
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+<script>
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+        navigator.serviceWorker.register("/sw.js").catch(function () {});
+    });
+}
+</script>
+{% block extra_scripts %}{% endblock %}
 </body>
 </html>

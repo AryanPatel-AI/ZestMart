@@ -1,43 +1,43 @@
-{% extends "base.html" %}
-{% block title %}Products &amp; Inventory - {{ t('app_name') }}{% endblock %}
+{% extends "admin/base_admin.html" %}
+{% block title %}Products &amp; Inventory — {{ t('app_name') }}{% endblock %}
 {% block content %}
-<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem;">
     <h1 style="margin:0;">Products &amp; Inventory</h1>
-    <div>
+    <div style="display:flex;gap:0.5rem;">
         {% if current_user.role == 'admin' %}
-        <a href="{{ url_for('admin.create_product') }}" style="padding:0.5rem 0.85rem;background:#15803d;color:#fff;border-radius:6px;text-decoration:none;">+ New Product</a>
+        <a href="{{ url_for('admin.create_product') }}" class="zm-btn zm-btn-primary">+ New Product</a>
         {% endif %}
-        <a href="{{ url_for('admin.dashboard') }}" style="margin-left:0.5rem;">Dashboard</a>
+        <a href="{{ url_for('admin.dashboard') }}" class="zm-btn zm-btn-outline">Dashboard</a>
     </div>
 </div>
 
-<div style="background:#fff;border-radius:10px;border:1px solid #e2e8f0;overflow-x:auto;">
-    <table style="width:100%;border-collapse:collapse;font-size:0.92rem;">
+<div class="zm-table-wrap">
+    <table class="zm-table">
         <thead>
-            <tr style="background:#f1f5f9;text-align:left;">
-                <th style="padding:0.65rem;">Product</th>
-                <th style="padding:0.65rem;">MRP / Sale</th>
-                <th style="padding:0.65rem;">Stock</th>
-                <th style="padding:0.65rem;">Actions</th>
+            <tr>
+                <th>Product</th>
+                <th>MRP / Sale</th>
+                <th>Stock</th>
+                <th>Actions</th>
             </tr>
         </thead>
         <tbody>
             {% for p in products %}
-            <tr style="border-top:1px solid #e2e8f0;">
-                <td style="padding:0.65rem;">{{ p.name_en }} ({{ p.unit_label }})</td>
-                <td style="padding:0.65rem;">₹{{ p.mrp }} / ₹{{ p.effective_price }}</td>
-                <td style="padding:0.65rem;">
-                    <form method="post" action="{{ url_for('admin.update_product_stock', product_id=p.id) }}" style="display:flex;gap:0.4rem;">
+            <tr>
+                <td><strong>{{ p.name_en }}</strong> ({{ p.unit_label }})</td>
+                <td>₹{{ p.mrp }} / ₹{{ p.effective_price }}</td>
+                <td>
+                    <form method="post" action="{{ url_for('admin.update_product_stock', product_id=p.id) }}" class="zm-add-form">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <input type="number" name="stock_qty" value="{{ p.stock_qty }}" min="0" style="width:70px;padding:0.3rem;border:1px solid #cbd5e1;border-radius:6px;">
-                        <button type="submit" style="padding:0.3rem 0.6rem;background:#0f172a;color:#fff;border:none;border-radius:6px;">Save</button>
+                        <input type="number" name="stock_qty" value="{{ p.stock_qty }}" min="0" aria-label="Stock for {{ p.name_en }}" class="zm-qty-input">
+                        <button type="submit" class="zm-btn zm-btn-dark" style="padding:0.35rem 0.65rem;">Save</button>
                     </form>
                 </td>
-                <td style="padding:0.65rem;">
+                <td>
                     {% if current_user.role == 'admin' %}
-                    <a href="{{ url_for('admin.edit_product', product_id=p.id) }}">Edit</a>
+                    <a href="{{ url_for('admin.edit_product', product_id=p.id) }}" class="zm-btn zm-btn-outline" style="padding:0.3rem 0.65rem;">Edit</a>
                     {% else %}
-                    <span>Stock Only</span>
+                    <span class="zm-muted">Stock Only</span>
                     {% endif %}
                 </td>
             </tr>

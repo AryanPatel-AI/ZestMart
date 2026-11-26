@@ -6,9 +6,9 @@
 <h1 style="margin-top:0;">{{ t('my_orders') }}</h1>
 
 {% if not current_user %}
-    <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:1rem;margin-bottom:1rem;">
-        <p style="margin:0 0 0.5rem 0;">Sign in with your mobile OTP to view all your past orders and reorder in one tap.</p>
-        <a href="{{ url_for('auth.login', next='/orders') }}" style="display:inline-block;padding:0.5rem 0.9rem;background:#15803d;color:#ffffff;border-radius:8px;text-decoration:none;font-weight:600;">
+    <div class="zm-card" style="background:var(--zm-green-soft);border-color:var(--zm-green-border);margin-bottom:1rem;">
+        <p style="margin:0 0 0.6rem 0;">Sign in with your mobile OTP to view all your past orders and reorder in one tap.</p>
+        <a href="{{ url_for('auth.login', next='/orders') }}" class="zm-btn zm-btn-primary">
             {{ t('login') }}
         </a>
     </div>
@@ -16,23 +16,23 @@
 
 {% if orders %}
     {% for order in orders %}
-        <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;padding:1rem;margin-bottom:1rem;">
+        <div class="zm-card" style="margin-bottom:1rem;">
             <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;">
                 <div>
-                    <strong>{{ order.order_number }}</strong> — {{ order.status }}
-                    <div style="font-size:0.85rem;color:#64748b;">
+                    <strong>{{ order.order_number }}</strong> — <span class="zm-badge zm-badge-green">{{ order.status }}</span>
+                    <div class="zm-muted" style="margin-top:0.25rem;">
                         {{ order.created_at.strftime('%d %b %Y, %I:%M %p') }} · {{ order.payment_method }} ({{ order.payment_status }})
                     </div>
                 </div>
-                <div style="font-weight:700;">₹{{ order.total_amount }}</div>
+                <div style="font-weight:800;font-size:1.08rem;">₹{{ order.total_amount }}</div>
             </div>
-            <div style="margin-top:0.75rem;display:flex;gap:0.65rem;flex-wrap:wrap;">
-                <a href="{{ url_for('store.track_order', token=order.tracking_token) }}" style="padding:0.45rem 0.85rem;border:1px solid #cbd5e1;border-radius:8px;text-decoration:none;color:#0f172a;">
+            <div style="margin-top:0.85rem;display:flex;gap:0.65rem;flex-wrap:wrap;">
+                <a href="{{ url_for('store.track_order', token=order.tracking_token) }}" class="zm-btn zm-btn-outline">
                     {{ t('track_order') }}
                 </a>
                 <form method="POST" action="{{ url_for('store.reorder', order_id=order.id) }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" style="padding:0.45rem 0.85rem;background:#15803d;color:#ffffff;border:none;border-radius:8px;cursor:pointer;">
+                    <button type="submit" class="zm-btn zm-btn-primary">
                         {{ t('reorder_all') }}
                     </button>
                 </form>
@@ -40,9 +40,9 @@
         </div>
     {% endfor %}
 {% else %}
-    <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;padding:1.5rem;text-align:center;">
+    <div class="zm-card zm-empty-state">
         <p style="margin-top:0;">No orders found yet.</p>
-        <a href="{{ url_for('store.index') }}" style="display:inline-block;padding:0.6rem 1rem;background:#15803d;color:#ffffff;border-radius:8px;text-decoration:none;font-weight:600;">
+        <a href="{{ url_for('store.index') }}" class="zm-btn zm-btn-primary">
             {{ t('continue_shopping') }}
         </a>
     </div>

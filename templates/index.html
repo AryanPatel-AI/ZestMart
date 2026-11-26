@@ -3,8 +3,8 @@
 {% block title %}{{ t('app_name') }} — Storefront{% endblock %}
 
 {% block content %}
-<section style="background:#ffffff;padding:1rem;border-radius:12px;border:1px solid #e2e8f0;margin-bottom:1.25rem;">
-    <form method="GET" action="{{ url_for('store.index') }}" style="display:flex;flex-wrap:wrap;gap:0.65rem;align-items:center;">
+<section class="zm-card zm-search-panel" aria-label="Search and filters">
+    <form method="GET" action="{{ url_for('store.index') }}" class="zm-search-form">
         {% if selected_category %}
             <input type="hidden" name="category" value="{{ selected_category }}">
         {% endif %}
@@ -13,37 +13,38 @@
             name="q"
             value="{{ q }}"
             placeholder="{{ t('search_placeholder') }}"
-            style="flex:1 1 240px;padding:0.6rem 0.75rem;border:1px solid #cbd5e1;border-radius:8px;"
+            aria-label="{{ t('search_placeholder') }}"
+            class="zm-input zm-search-input"
         >
-        <label style="display:inline-flex;align-items:center;gap:0.35rem;font-size:0.9rem;">
+        <label class="zm-check-pill">
             <input type="checkbox" name="offers" value="1" {% if offers_only %}checked{% endif %}>
-            {{ t('offers') }}
+            <span>{{ t('offers') }}</span>
         </label>
-        <label style="display:inline-flex;align-items:center;gap:0.35rem;font-size:0.9rem;">
+        <label class="zm-check-pill">
             <input type="checkbox" name="in_stock" value="1" {% if in_stock_only %}checked{% endif %}>
-            {{ t('in_stock_only') }}
+            <span>{{ t('in_stock_only') }}</span>
         </label>
-        <select name="sort" style="padding:0.55rem;border:1px solid #cbd5e1;border-radius:8px;">
+        <select name="sort" aria-label="Sort products" class="zm-select" style="width:auto;">
             <option value="featured" {% if sort == 'featured' %}selected{% endif %}>Featured</option>
             <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
             <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
         </select>
-        <button type="submit" style="padding:0.6rem 1rem;background:#15803d;color:#ffffff;border:none;border-radius:8px;cursor:pointer;font-weight:600;">
+        <button type="submit" class="zm-btn zm-btn-primary">
             {{ t('search_btn') }}
         </button>
     </form>
 
-    <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.85rem;">
+    <div class="zm-category-pills" role="navigation" aria-label="Product categories">
         <a
             href="{{ url_for('store.index', q=q or None, offers='1' if offers_only else None, in_stock='1' if in_stock_only else None, sort=sort if sort != 'featured' else None) }}"
-            style="padding:0.35rem 0.75rem;border-radius:999px;text-decoration:none;font-size:0.85rem;border:1px solid #cbd5e1;background:{% if not selected_category %}#15803d;color:#ffffff{% else %}#f8fafc;color:#0f172a{% endif %};"
+            class="zm-pill {% if not selected_category %}is-active{% endif %}"
         >
             {{ t('all_categories') }}
         </a>
         {% for cat in categories %}
             <a
                 href="{{ url_for('store.index', category=cat.slug, q=q or None, offers='1' if offers_only else None, in_stock='1' if in_stock_only else None, sort=sort if sort != 'featured' else None) }}"
-                style="padding:0.35rem 0.75rem;border-radius:999px;text-decoration:none;font-size:0.85rem;border:1px solid #cbd5e1;background:{% if selected_category == cat.slug %}#15803d;color:#ffffff{% else %}#f8fafc;color:#0f172a{% endif %};"
+                class="zm-pill {% if selected_category == cat.slug %}is-active{% endif %}"
             >
                 {{ cat.name_hi if current_lang == 'hi' and cat.name_hi else cat.name_en }}
             </a>
@@ -52,20 +53,20 @@
 </section>
 
 {% if buy_again_products %}
-<section style="margin-bottom:1.5rem;">
-    <h2 style="margin:0 0 0.75rem 0;font-size:1.15rem;">{{ t('buy_again') }}</h2>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0.9rem;">
+<section style="margin-bottom:1.5rem;" aria-label="{{ t('buy_again') }}">
+    <h2 class="zm-section-title">{{ t('buy_again') }}</h2>
+    <div class="zm-product-grid">
         {% for product in buy_again_products %}
-            <article style="background:#ffffff;padding:0.9rem;border-radius:10px;border:1px solid #bbf7d0;display:flex;flex-direction:column;justify-content:space-between;gap:0.5rem;">
+            <article class="zm-product-card is-buy-again">
                 <div>
-                    <div style="font-weight:600;">
+                    <div class="zm-product-title">
                         {{ product.name_hi if current_lang == 'hi' and product.name_hi else product.name_en }}
                     </div>
-                    <div style="font-size:0.85rem;color:#475569;">{{ product.unit_label }}</div>
-                    <div style="margin-top:0.35rem;font-weight:700;">
-                        ₹{{ product.effective_price }}
+                    <div class="zm-muted">{{ product.unit_label }}</div>
+                    <div class="zm-price-row">
+                        <span>₹{{ product.effective_price }}</span>
                         {% if product.sale_price is not none and product.sale_price < product.mrp %}
-                            <span style="text-decoration:line-through;color:#94a3b8;font-weight:400;font-size:0.85rem;">₹{{ product.mrp }}</span>
+                            <span class="zm-mrp-strike">₹{{ product.mrp }}</span>
                         {% endif %}
                     </div>
                 </div>
@@ -74,12 +75,12 @@
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="quantity" value="1">
                         <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
-                        <button type="submit" style="width:100%;padding:0.45rem;background:#15803d;color:#ffffff;border:none;border-radius:6px;cursor:pointer;">
+                        <button type="submit" class="zm-btn zm-btn-primary" style="width:100%;" aria-label="{{ t('add_to_cart') }} {{ product.name_en }}">
                             {{ t('add_to_cart') }}
                         </button>
                     </form>
                 {% else %}
-                    <button type="button" disabled style="width:100%;padding:0.45rem;background:#e2e8f0;color:#64748b;border:none;border-radius:6px;">
+                    <button type="button" disabled class="zm-btn" style="width:100%;">
                         {{ t('out_of_stock') }}
                     </button>
                 {% endif %}
@@ -89,45 +90,61 @@
 </section>
 {% endif %}
 
-<section>
+<section aria-label="Product catalog">
     {% if products %}
-        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1rem;">
+        <div class="zm-product-grid">
             {% for product in products %}
-                <article style="background:#ffffff;padding:1rem;border-radius:12px;border:1px solid #e2e8f0;display:flex;flex-direction:column;justify-content:space-between;gap:0.6rem;">
+                <article class="zm-product-card">
                     <div>
-                        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.4rem;">
-                            <h3 style="margin:0;font-size:1rem;">
+                        {% if product.image_filename %}
+                            <img
+                                src="{{ url_for('static', filename='uploads/products/' ~ product.image_filename) }}"
+                                alt="{{ product.name_en }}"
+                                class="zm-product-thumb"
+                                loading="lazy"
+                            >
+                        {% endif %}
+                        <div class="zm-product-head">
+                            <h3 class="zm-product-title">
                                 {{ product.name_hi if current_lang == 'hi' and product.name_hi else product.name_en }}
                             </h3>
                             {% if product.stock_qty <= 0 %}
-                                <span style="font-size:0.75rem;padding:0.15rem 0.45rem;border-radius:999px;background:#fee2e2;color:#991b1b;white-space:nowrap;">{{ t('out_of_stock') }}</span>
+                                <span class="zm-badge zm-badge-danger">{{ t('out_of_stock') }}</span>
                             {% elif product.is_low_stock %}
-                                <span style="font-size:0.75rem;padding:0.15rem 0.45rem;border-radius:999px;background:#fef3c7;color:#92400e;white-space:nowrap;">{{ t('low_stock') }}</span>
+                                <span class="zm-badge zm-badge-warn">{{ t('low_stock') }}</span>
                             {% endif %}
                         </div>
                         {% if current_lang == 'en' and product.name_hi %}
-                            <div style="font-size:0.82rem;color:#64748b;">{{ product.name_hi }}</div>
+                            <div class="zm-muted" style="font-size:0.82rem;">{{ product.name_hi }}</div>
                         {% endif %}
-                        <div style="font-size:0.85rem;color:#475569;margin-top:0.25rem;">{{ product.unit_label }}</div>
-                        <div style="margin-top:0.45rem;font-size:1.05rem;font-weight:700;">
-                            ₹{{ product.effective_price }}
+                        <div class="zm-muted" style="margin-top:0.2rem;">{{ product.unit_label }}</div>
+                        <div class="zm-price-row">
+                            <span>₹{{ product.effective_price }}</span>
                             {% if product.sale_price is not none and product.sale_price < product.mrp %}
-                                <span style="text-decoration:line-through;color:#94a3b8;font-weight:400;font-size:0.85rem;">₹{{ product.mrp }}</span>
+                                <span class="zm-mrp-strike">₹{{ product.mrp }}</span>
                             {% endif %}
                         </div>
                     </div>
 
                     {% if product.stock_qty > 0 %}
-                        <form method="POST" action="{{ url_for('store.add_to_cart', product_id=product.id) }}" style="display:flex;gap:0.4rem;">
+                        <form method="POST" action="{{ url_for('store.add_to_cart', product_id=product.id) }}" class="zm-add-form">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
-                            <input type="number" name="quantity" value="1" min="1" max="{{ product.stock_qty }}" style="width:60px;padding:0.4rem;border:1px solid #cbd5e1;border-radius:6px;">
-                            <button type="submit" style="flex:1;padding:0.45rem 0.75rem;background:#15803d;color:#ffffff;border:none;border-radius:6px;cursor:pointer;font-weight:600;">
+                            <input
+                                type="number"
+                                name="quantity"
+                                value="1"
+                                min="1"
+                                max="{{ product.stock_qty }}"
+                                aria-label="Quantity for {{ product.name_en }}"
+                                class="zm-qty-input"
+                            >
+                            <button type="submit" class="zm-btn zm-btn-primary" style="flex:1;" aria-label="{{ t('add_to_cart') }} {{ product.name_en }}">
                                 {{ t('add_to_cart') }}
                             </button>
                         </form>
                     {% else %}
-                        <button type="button" disabled style="width:100%;padding:0.45rem;background:#e2e8f0;color:#64748b;border:none;border-radius:6px;">
+                        <button type="button" disabled class="zm-btn" style="width:100%;">
                             {{ t('out_of_stock') }}
                         </button>
                     {% endif %}
@@ -135,9 +152,9 @@
             {% endfor %}
         </div>
     {% else %}
-        <div style="background:#ffffff;padding:2rem;border-radius:12px;text-align:center;border:1px solid #e2e8f0;">
-            <p style="margin:0 0 0.75rem 0;">No matching products found.</p>
-            <a href="{{ url_for('store.index') }}" style="color:#15803d;font-weight:600;">{{ t('continue_shopping') }}</a>
+        <div class="zm-card zm-empty-state">
+            <p style="margin-top:0;">No matching products found.</p>
+            <a href="{{ url_for('store.index') }}" class="zm-btn zm-btn-primary">{{ t('continue_shopping') }}</a>
         </div>
     {% endif %}
 </section>

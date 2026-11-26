@@ -14,6 +14,7 @@ from flask import (
     redirect,
     render_template,
     request,
+    send_from_directory,
     session,
     url_for,
 )
@@ -756,3 +757,28 @@ def reorder(order_id: int):
     else:
         flash("None of the items from that order are currently in stock.", "info")
     return redirect(url_for("store.view_cart"))
+
+
+@store_bp.route("/manifest.webmanifest")
+def pwa_manifest():
+    return send_from_directory(
+        current_app.static_folder,
+        "manifest.webmanifest",
+        mimetype="application/manifest+json",
+    )
+
+
+@store_bp.route("/sw.js")
+def pwa_service_worker():
+    response = send_from_directory(
+        current_app.static_folder,
+        "sw.js",
+        mimetype="application/javascript",
+    )
+    response.headers["Service-Worker-Allowed"] = "/"
+    return response
+
+
+@store_bp.route("/offline")
+def offline():
+    return render_template("offline.html")

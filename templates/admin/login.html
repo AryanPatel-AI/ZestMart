@@ -1,20 +1,20 @@
 {% extends "base.html" %}
-{% block title %}Staff Login - {{ t('app_name') }}{% endblock %}
+{% block title %}Staff Login — {{ t('app_name') }}{% endblock %}
 {% block content %}
-<div style="max-width:420px;margin:2rem auto;background:#fff;padding:1.5rem;border-radius:12px;border:1px solid #e2e8f0;">
+<div class="zm-card" style="max-width:420px;margin:1.5rem auto;">
     <h1 style="margin-top:0;font-size:1.35rem;">Staff &amp; Admin Login</h1>
     <form method="post" action="{{ url_for('admin.login') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="next" value="{{ next_url }}">
-        <div style="margin-bottom:0.85rem;">
-            <label style="display:block;font-weight:600;margin-bottom:0.25rem;">Username</label>
-            <input type="text" name="username" required style="width:100%;padding:0.55rem;border:1px solid #cbd5e1;border-radius:6px;">
+        <div class="zm-field">
+            <label for="admin-username" class="zm-label">Username</label>
+            <input id="admin-username" type="text" name="username" required class="zm-input">
         </div>
-        <div style="margin-bottom:1rem;">
-            <label style="display:block;font-weight:600;margin-bottom:0.25rem;">Password</label>
-            <input type="password" name="password" required style="width:100%;padding:0.55rem;border:1px solid #cbd5e1;border-radius:6px;">
+        <div class="zm-field">
+            <label for="admin-password" class="zm-label">Password</label>
+            <input id="admin-password" type="password" name="password" required class="zm-input">
         </div>
-        <button type="submit" style="width:100%;background:#15803d;color:#fff;padding:0.65rem;border:none;border-radius:6px;font-weight:600;cursor:pointer;">Sign In</button>
+        <button type="submit" class="zm-btn zm-btn-primary" style="width:100%;">Sign In</button>
     </form>
 </div>
 {% endblock %}

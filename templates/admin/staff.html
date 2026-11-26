@@ -1,45 +1,47 @@
-{% extends "base.html" %}
-{% block title %}Staff Management - {{ t('app_name') }}{% endblock %}
+{% extends "admin/base_admin.html" %}
+{% block title %}Staff Management — {{ t('app_name') }}{% endblock %}
 {% block content %}
-<h1>Staff Management</h1>
-<form method="post" style="background:#fff;padding:1rem;border-radius:10px;border:1px solid #e2e8f0;margin-bottom:1.25rem;display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
+<h1 style="margin-top:0;">Staff Management</h1>
+<form method="post" class="zm-card" style="margin-bottom:1.25rem;display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="action" value="create">
-    <input type="text" name="name" placeholder="Full Name" style="padding:0.45rem;">
-    <input type="text" name="username" placeholder="Username" required style="padding:0.45rem;">
-    <input type="password" name="password" placeholder="Password" required style="padding:0.45rem;">
-    <select name="role" style="padding:0.45rem;">
+    <input type="text" name="name" placeholder="Full Name" class="zm-input" style="flex:1 1 160px;">
+    <input type="text" name="username" placeholder="Username" required class="zm-input" style="flex:1 1 140px;">
+    <input type="password" name="password" placeholder="Password" required class="zm-input" style="flex:1 1 140px;">
+    <select name="role" class="zm-select" style="width:auto;">
         <option value="cashier">Cashier</option>
         <option value="admin">Admin</option>
     </select>
-    <button type="submit" style="padding:0.5rem 0.9rem;background:#15803d;color:#fff;border:none;border-radius:6px;">Add Staff</button>
+    <button type="submit" class="zm-btn zm-btn-primary">Add Staff</button>
 </form>
 
-<table style="width:100%;background:#fff;border-collapse:collapse;border:1px solid #e2e8f0;">
-    <thead>
-        <tr style="background:#f1f5f9;text-align:left;">
-            <th style="padding:0.65rem;">Username</th>
-            <th style="padding:0.65rem;">Role</th>
-            <th style="padding:0.65rem;">Status</th>
-            <th style="padding:0.65rem;">Action</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for s in staff_users %}
-        <tr style="border-top:1px solid #e2e8f0;">
-            <td style="padding:0.65rem;">{{ s.username }} ({{ s.name }})</td>
-            <td style="padding:0.65rem;">{{ s.role }}</td>
-            <td style="padding:0.65rem;">{{ 'Active' if s.is_active else 'Disabled' }}</td>
-            <td style="padding:0.65rem;">
-                <form method="post" style="display:inline;">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <input type="hidden" name="action" value="toggle">
-                    <input type="hidden" name="user_id" value="{{ s.id }}">
-                    <button type="submit" style="padding:0.3rem 0.6rem;">{{ 'Disable' if s.is_active else 'Enable' }}</button>
-                </form>
-            </td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
+<div class="zm-table-wrap">
+    <table class="zm-table">
+        <thead>
+            <tr>
+                <th>Username</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for s in staff_users %}
+            <tr>
+                <td>{{ s.username }} ({{ s.name }})</td>
+                <td>{{ s.role }}</td>
+                <td>{{ 'Active' if s.is_active else 'Disabled' }}</td>
+                <td>
+                    <form method="post" style="display:inline;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="action" value="toggle">
+                        <input type="hidden" name="user_id" value="{{ s.id }}">
+                        <button type="submit" class="zm-btn zm-btn-outline" style="padding:0.3rem 0.65rem;">{{ 'Disable' if s.is_active else 'Enable' }}</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
 {% endblock %}

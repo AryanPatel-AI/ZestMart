@@ -2,98 +2,133 @@
 
 {% block title %}{{ t('checkout') }} — {{ t('app_name') }}{% endblock %}
 
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+{% endblock %}
+
 {% block content %}
 <h1 style="margin-top:0;">{{ t('checkout') }}</h1>
 
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.25rem;align-items:start;">
-    <form method="POST" action="{{ url_for('store.checkout') }}" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;padding:1.25rem;">
+<div class="zm-two-col">
+    <form method="POST" action="{{ url_for('store.checkout') }}" class="zm-card">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-        <h2 style="margin-top:0;font-size:1.1rem;">Contact &amp; Fulfillment</h2>
-
-        <div style="margin-bottom:0.85rem;">
-            <label for="customer_name" style="display:block;font-weight:600;margin-bottom:0.25rem;">{{ t('customer_name') }}</label>
-            <input id="customer_name" name="customer_name" type="text" required value="{{ form_defaults.customer_name }}" style="width:100%;padding:0.55rem;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;">
+        <div class="zm-field">
+            <span class="zm-label">Fulfillment Method</span>
+            <div class="zm-radio-grid">
+                <label class="zm-radio-card">
+                    <input type="radio" name="fulfillment_type" value="delivery" {% if form_defaults.fulfillment_type != 'pickup' %}checked{% endif %}>
+                    <span>{{ t('home_delivery') }}</span>
+                </label>
+                <label class="zm-radio-card">
+                    <input type="radio" name="fulfillment_type" value="pickup" {% if form_defaults.fulfillment_type == 'pickup' %}checked{% endif %}>
+                    <span>{{ t('store_pickup') }}</span>
+                </label>
+            </div>
         </div>
 
-        <div style="margin-bottom:0.85rem;">
-            <label for="customer_phone" style="display:block;font-weight:600;margin-bottom:0.25rem;">{{ t('mobile_number') }}</label>
-            <input id="customer_phone" name="customer_phone" type="tel" required value="{{ form_defaults.customer_phone }}" placeholder="9876543210" style="width:100%;padding:0.55rem;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;">
+        <div class="zm-field">
+            <label for="customer_name" class="zm-label">{{ t('customer_name') }}</label>
+            <input id="customer_name" name="customer_name" type="text" required value="{{ form_defaults.customer_name }}" class="zm-input">
         </div>
 
-        <div style="margin-bottom:0.85rem;">
-            <span style="display:block;font-weight:600;margin-bottom:0.35rem;">Fulfillment</span>
-            <label style="margin-right:1rem;">
-                <input type="radio" name="fulfillment_type" value="delivery" {% if form_defaults.fulfillment_type != 'pickup' %}checked{% endif %}>
-                {{ t('home_delivery') }}
-            </label>
-            <label>
-                <input type="radio" name="fulfillment_type" value="pickup" {% if form_defaults.fulfillment_type == 'pickup' %}checked{% endif %}>
-                {{ t('store_pickup') }}
-            </label>
+        <div class="zm-field">
+            <label for="customer_phone" class="zm-label">{{ t('mobile_number') }}</label>
+            <input id="customer_phone" name="customer_phone" type="tel" required value="{{ form_defaults.customer_phone }}" placeholder="9876543210" class="zm-input">
         </div>
 
-        <div style="margin-bottom:0.85rem;">
-            <label for="delivery_address_text" style="display:block;font-weight:600;margin-bottom:0.25rem;">{{ t('street_address') }}</label>
-            <input id="delivery_address_text" name="delivery_address_text" type="text" value="{{ form_defaults.delivery_address_text }}" style="width:100%;padding:0.55rem;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;">
-        </div>
+        <div id="zm-delivery-fields">
+            <div class="zm-field">
+                <label for="delivery_address_text" class="zm-label">{{ t('street_address') }}</label>
+                <input id="delivery_address_text" name="delivery_address_text" type="text" value="{{ form_defaults.delivery_address_text }}" class="zm-input">
+            </div>
 
-        <div style="margin-bottom:0.85rem;">
-            <label for="delivery_landmark" style="display:block;font-weight:600;margin-bottom:0.25rem;">{{ t('landmark') }}</label>
-            <input id="delivery_landmark" name="delivery_landmark" type="text" value="{{ form_defaults.delivery_landmark }}" style="width:100%;padding:0.55rem;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;">
+            <div class="zm-field">
+                <label for="delivery_landmark" class="zm-label">{{ t('landmark') }}</label>
+                <input id="delivery_landmark" name="delivery_landmark" type="text" value="{{ form_defaults.delivery_landmark }}" class="zm-input">
+            </div>
+
+            <div class="zm-field">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;">
+                    <span class="zm-label" style="margin:0;">Pin Delivery Location (Optional)</span>
+                    <button type="button" id="zm-locate-btn" class="zm-btn zm-btn-outline" style="padding:0.25rem 0.6rem;font-size:0.8rem;">
+                        Use My Location
+                    </button>
+                </div>
+                <div
+                    id="zm-map"
+                    class="zm-map-box"
+                    data-store-lat="{{ store_settings.store_lat if store_settings else 28.3670 }}"
+                    data-store-lng="{{ store_settings.store_lng if store_settings else 79.4304 }}"
+                    aria-label="Delivery location map"
+                ></div>
+                <div id="zm-map-fallback" class="zm-muted" style="display:none;">
+                    Map unavailable offline — please enter your full street address and landmark above.
+                </div>
+            </div>
+
+            <div class="zm-field">
+                <label for="delivery_instructions" class="zm-label">{{ t('delivery_instructions') }}</label>
+                <input id="delivery_instructions" name="delivery_instructions" type="text" value="{{ form_defaults.delivery_instructions }}" class="zm-input">
+            </div>
         </div>
 
         <input type="hidden" name="delivery_lat" value="{{ form_defaults.delivery_lat }}">
         <input type="hidden" name="delivery_lng" value="{{ form_defaults.delivery_lng }}">
 
-        <div style="margin-bottom:0.85rem;">
-            <label for="delivery_instructions" style="display:block;font-weight:600;margin-bottom:0.25rem;">{{ t('delivery_instructions') }}</label>
-            <input id="delivery_instructions" name="delivery_instructions" type="text" value="{{ form_defaults.delivery_instructions }}" style="width:100%;padding:0.55rem;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;">
-        </div>
-
-        <div style="margin-bottom:0.85rem;">
-            <label for="pickup_slot" style="display:block;font-weight:600;margin-bottom:0.25rem;">{{ t('pickup_slot') }}</label>
-            <select id="pickup_slot" name="pickup_slot" style="width:100%;padding:0.55rem;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;">
-                <option value="Within 30 mins">Within 30 mins</option>
-                <option value="10:00 AM - 12:00 PM">10:00 AM - 12:00 PM</option>
-                <option value="5:00 PM - 7:00 PM">5:00 PM - 7:00 PM</option>
-                <option value="7:00 PM - 9:00 PM">7:00 PM - 9:00 PM</option>
-            </select>
-        </div>
-
-        <div style="margin-bottom:0.85rem;">
-            <span style="display:block;font-weight:600;margin-bottom:0.35rem;">Payment Method</span>
-            <label style="display:block;margin-bottom:0.3rem;">
-                <input type="radio" name="payment_method" value="COD" checked>
-                {{ t('cod') }}
-            </label>
-            <label style="display:block;margin-bottom:0.3rem;">
-                <input type="radio" name="payment_method" value="UPI">
-                {{ t('upi') }}
-            </label>
-            {% if razorpay_enabled %}
-                <label style="display:block;">
-                    <input type="radio" name="payment_method" value="RAZORPAY">
-                    {{ t('razorpay') }}
-                </label>
+        <div id="zm-pickup-fields" style="display:none;">
+            {% if store_settings %}
+                <div class="zm-card" style="background:var(--zm-green-soft);border-color:var(--zm-green-border);margin-bottom:0.9rem;">
+                    <strong>Pickup Store:</strong> {{ store_settings.store_address }}<br>
+                    <span class="zm-muted">{{ store_settings.pickup_instructions }}</span>
+                </div>
             {% endif %}
+            <div class="zm-field">
+                <label for="pickup_slot" class="zm-label">{{ t('pickup_slot') }}</label>
+                <select id="pickup_slot" name="pickup_slot" class="zm-select">
+                    <option value="Within 30 mins">Within 30 mins</option>
+                    <option value="10:00 AM - 12:00 PM">10:00 AM - 12:00 PM</option>
+                    <option value="5:00 PM - 7:00 PM">5:00 PM - 7:00 PM</option>
+                    <option value="7:00 PM - 9:00 PM">7:00 PM - 9:00 PM</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="zm-field">
+            <span class="zm-label">Payment Method</span>
+            <div style="display:flex;flex-direction:column;gap:0.5rem;">
+                <label class="zm-radio-card">
+                    <input type="radio" name="payment_method" value="COD" checked>
+                    <span>{{ t('cod') }}</span>
+                </label>
+                <label class="zm-radio-card">
+                    <input type="radio" name="payment_method" value="UPI">
+                    <span>{{ t('upi') }}</span>
+                </label>
+                {% if razorpay_enabled %}
+                    <label class="zm-radio-card">
+                        <input type="radio" name="payment_method" value="RAZORPAY">
+                        <span>{{ t('razorpay') }}</span>
+                    </label>
+                {% endif %}
+            </div>
         </div>
 
         {% if not current_user %}
-            <div style="margin-bottom:1rem;">
-                <label>
+            <div class="zm-field">
+                <label style="display:inline-flex;align-items:center;gap:0.45rem;cursor:pointer;">
                     <input type="checkbox" name="save_details" value="1">
-                    {{ t('save_details') }}
+                    <span>{{ t('save_details') }}</span>
                 </label>
             </div>
         {% endif %}
 
-        <button type="submit" style="width:100%;padding:0.75rem;background:#15803d;color:#ffffff;border:none;border-radius:8px;font-weight:700;cursor:pointer;">
+        <button type="submit" class="zm-btn zm-btn-primary" style="width:100%;padding:0.75rem;">
             {{ t('place_order') }}
         </button>
     </form>
 
-    <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;padding:1.25rem;">
+    <div class="zm-card">
         <h2 style="margin-top:0;font-size:1.1rem;">Order Summary</h2>
         {% for item in cart_summary["items"] %}
             <div style="display:flex;justify-content:space-between;margin-bottom:0.45rem;">
@@ -101,25 +136,29 @@
                 <span>₹{{ item.line_total }}</span>
             </div>
         {% endfor %}
-        <hr style="border:none;border-top:1px solid #e2e8f0;margin:0.75rem 0;">
+        <hr style="border:none;border-top:1px solid var(--zm-border);margin:0.75rem 0;">
         <div style="display:flex;justify-content:space-between;margin-bottom:0.4rem;">
             <span>{{ t('subtotal') }}</span>
             <span>₹{{ cart_summary.subtotal }}</span>
         </div>
         <div style="display:flex;justify-content:space-between;margin-bottom:0.4rem;">
-            <span>{{ t('delivery_fee') }} (Home Delivery)</span>
-            <span>₹{{ cart_summary.delivery_fee }}</span>
+            <span>{{ t('delivery_fee') }}</span>
+            <span id="zm-summary-fee" data-delivery-fee="{{ cart_summary.delivery_fee }}">₹{{ cart_summary.delivery_fee }}</span>
         </div>
-        <div style="display:flex;justify-content:space-between;font-weight:700;font-size:1.1rem;">
+        <div style="display:flex;justify-content:space-between;font-weight:800;font-size:1.12rem;padding-top:0.5rem;border-top:1px solid var(--zm-border);">
             <span>{{ t('total') }}</span>
-            <span>₹{{ cart_summary.total }}</span>
+            <span id="zm-summary-total" data-subtotal="{{ cart_summary.subtotal }}">₹{{ cart_summary.total }}</span>
         </div>
         {% if session.get("guest_otp_prompt_phone") and not current_user %}
-            <div style="margin-top:1rem;padding:0.75rem;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;font-size:0.9rem;">
+            <div class="zm-card" style="margin-top:1rem;background:var(--zm-green-soft);border-color:var(--zm-green-border);font-size:0.9rem;">
                 Saved number {{ session.get("guest_otp_prompt_phone") }}.
                 <a href="{{ url_for('auth.login', next='/checkout') }}">Link with 1-tap OTP</a>
             </div>
         {% endif %}
     </div>
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 {% endblock %}

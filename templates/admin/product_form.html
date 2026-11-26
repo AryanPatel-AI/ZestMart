@@ -1,49 +1,49 @@
-{% extends "base.html" %}
-{% block title %}{{ 'Edit Product' if product else 'New Product' }} - {{ t('app_name') }}{% endblock %}
+{% extends "admin/base_admin.html" %}
+{% block title %}{{ 'Edit Product' if product else 'New Product' }} — {{ t('app_name') }}{% endblock %}
 {% block content %}
-<h1>{{ 'Edit Product' if product else 'New Product' }}</h1>
-<form method="post" enctype="multipart/form-data" style="background:#fff;padding:1.25rem;border-radius:10px;border:1px solid #e2e8f0;max-width:600px;">
+<h1 style="margin-top:0;">{{ 'Edit Product' if product else 'New Product' }}</h1>
+<form method="post" enctype="multipart/form-data" class="zm-card" style="max-width:620px;">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <div style="margin-bottom:0.75rem;">
-        <label>Category</label>
-        <select name="category_id" style="width:100%;padding:0.5rem;">
+    <div class="zm-field">
+        <label class="zm-label">Category</label>
+        <select name="category_id" class="zm-select">
             {% for c in categories %}
             <option value="{{ c.id }}" {% if product and product.category_id == c.id %}selected{% endif %}>{{ c.name_en }}</option>
             {% endfor %}
         </select>
     </div>
-    <div style="margin-bottom:0.75rem;">
-        <label>Name (EN)</label>
-        <input type="text" name="name_en" value="{{ product.name_en if product else '' }}" required style="width:100%;padding:0.5rem;">
+    <div class="zm-field">
+        <label class="zm-label">Name (EN)</label>
+        <input type="text" name="name_en" value="{{ product.name_en if product else '' }}" required class="zm-input">
     </div>
-    <div style="margin-bottom:0.75rem;">
-        <label>Name (HI)</label>
-        <input type="text" name="name_hi" value="{{ product.name_hi if product else '' }}" style="width:100%;padding:0.5rem;">
+    <div class="zm-field">
+        <label class="zm-label">Name (HI)</label>
+        <input type="text" name="name_hi" value="{{ product.name_hi if product else '' }}" class="zm-input">
     </div>
-    <div style="margin-bottom:0.75rem;">
-        <label>Unit Label</label>
-        <input type="text" name="unit_label" value="{{ product.unit_label if product else '1 kg' }}" style="width:100%;padding:0.5rem;">
+    <div class="zm-field">
+        <label class="zm-label">Unit Label</label>
+        <input type="text" name="unit_label" value="{{ product.unit_label if product else '1 kg' }}" class="zm-input">
     </div>
-    <div style="margin-bottom:0.75rem;">
-        <label>Cost Price (₹)</label>
-        <input type="number" name="cost_price" value="{{ product.cost_price if product else 0 }}" required style="width:100%;padding:0.5rem;">
+    <div class="zm-field">
+        <label class="zm-label">Cost Price (₹)</label>
+        <input type="number" name="cost_price" value="{{ product.cost_price if product else 0 }}" required class="zm-input">
     </div>
-    <div style="margin-bottom:0.75rem;">
-        <label>MRP (₹)</label>
-        <input type="number" name="mrp" value="{{ product.mrp if product else 0 }}" required style="width:100%;padding:0.5rem;">
+    <div class="zm-field">
+        <label class="zm-label">MRP (₹)</label>
+        <input type="number" name="mrp" value="{{ product.mrp if product else 0 }}" required class="zm-input">
     </div>
-    <div style="margin-bottom:0.75rem;">
-        <label>Sale Price (₹)</label>
-        <input type="number" name="sale_price" value="{{ product.sale_price if product and product.sale_price is not none else '' }}" style="width:100%;padding:0.5rem;">
+    <div class="zm-field">
+        <label class="zm-label">Sale Price (₹)</label>
+        <input type="number" name="sale_price" value="{{ product.sale_price if product and product.sale_price is not none else '' }}" class="zm-input">
     </div>
-    <div style="margin-bottom:0.75rem;">
-        <label>Stock Qty</label>
-        <input type="number" name="stock_qty" value="{{ product.stock_qty if product else 0 }}" required style="width:100%;padding:0.5rem;">
+    <div class="zm-field">
+        <label class="zm-label">Stock Qty</label>
+        <input type="number" name="stock_qty" value="{{ product.stock_qty if product else 0 }}" required class="zm-input">
     </div>
-    <div style="margin-bottom:1rem;">
-        <label>Product Image</label>
-        <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp,.gif">
+    <div class="zm-field">
+        <label class="zm-label">Product Image</label>
+        <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp,.gif" class="zm-input">
     </div>
-    <button type="submit" style="padding:0.6rem 1.2rem;background:#15803d;color:#fff;border:none;border-radius:6px;font-weight:600;">Save Product</button>
+    <button type="submit" class="zm-btn zm-btn-primary">Save Product</button>
 </form>
 {% endblock %}

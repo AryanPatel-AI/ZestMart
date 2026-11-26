@@ -1,53 +1,40 @@
-<!DOCTYPE html>
-<html lang="{{ current_lang }}">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ t('register') }} — {{ t('app_name') }}</title>
-</head>
-<body>
-    <main style="max-width:420px;margin:2rem auto;padding:1.5rem;font-family:sans-serif;border:1px solid #e5e7eb;border-radius:12px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
-            <h2 style="margin:0;">{{ t('register') }} — {{ t('app_name') }}</h2>
-            <div>
-                <a href="{{ url_for('auth.set_language', lang_code='en', next=request.path) }}">EN</a> |
-                <a href="{{ url_for('auth.set_language', lang_code='hi', next=request.path) }}">हिन्दी</a>
-            </div>
+{% extends "base.html" %}
+
+{% block title %}{{ t('register') }} — {{ t('app_name') }}{% endblock %}
+
+{% block content %}
+<div class="zm-card" style="max-width:440px;margin:1rem auto;">
+    <h1 style="margin-top:0;font-size:1.35rem;">{{ t('register') }} — {{ t('app_name') }}</h1>
+
+    <form method="POST" action="{{ url_for('auth.register') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ next_url or '' }}">
+
+        <div class="zm-field">
+            <label for="reg-name" class="zm-label">{{ t('customer_name') }}</label>
+            <input id="reg-name" type="text" name="name" placeholder="Full Name" required class="zm-input">
         </div>
 
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                <div style="margin-bottom:1rem;">
-                    {% for category, message in messages %}
-                        <div style="padding:0.65rem 0.75rem;margin-bottom:0.5rem;border-radius:8px;background:{% if category == 'error' %}#fee2e2;color:#991b1b{% elif category == 'info' %}#fef3c7;color:#92400e{% else %}#dcfce7;color:#166534{% endif %};">
-                            {{ message }}
-                        </div>
-                    {% endfor %}
-                </div>
-            {% endif %}
-        {% endwith %}
+        <div class="zm-field">
+            <label for="reg-phone" class="zm-label">{{ t('mobile_number') }}</label>
+            <input id="reg-phone" type="tel" name="phone" placeholder="9876543210" required class="zm-input">
+        </div>
 
-        <form method="POST" action="{{ url_for('auth.register') }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <input type="hidden" name="next" value="{{ next_url or '' }}">
-            <label for="reg-name" style="display:block;margin-bottom:0.25rem;">{{ t('customer_name') }}</label>
-            <input id="reg-name" type="text" name="name" placeholder="Full Name" required style="width:100%;padding:0.5rem;margin-bottom:0.5rem;box-sizing:border-box;">
+        <div class="zm-field">
+            <label for="reg-username" class="zm-label">Username (Optional)</label>
+            <input id="reg-username" type="text" name="username" placeholder="Optional username" class="zm-input">
+        </div>
 
-            <label for="reg-phone" style="display:block;margin-bottom:0.25rem;">{{ t('mobile_number') }}</label>
-            <input id="reg-phone" type="tel" name="phone" placeholder="9876543210" required style="width:100%;padding:0.5rem;margin-bottom:0.5rem;box-sizing:border-box;">
+        <div class="zm-field">
+            <label for="reg-password" class="zm-label">Password</label>
+            <input id="reg-password" type="password" name="password" placeholder="Password" required class="zm-input">
+        </div>
 
-            <label for="reg-username" style="display:block;margin-bottom:0.25rem;">Username (Optional)</label>
-            <input id="reg-username" type="text" name="username" placeholder="Optional username" style="width:100%;padding:0.5rem;margin-bottom:0.5rem;box-sizing:border-box;">
+        <button type="submit" class="zm-btn zm-btn-primary" style="width:100%;">{{ t('register') }}</button>
+    </form>
 
-            <label for="reg-password" style="display:block;margin-bottom:0.25rem;">Password</label>
-            <input id="reg-password" type="password" name="password" placeholder="Password" required style="width:100%;padding:0.5rem;margin-bottom:0.75rem;box-sizing:border-box;">
-
-            <button type="submit" style="width:100%;padding:0.6rem;cursor:pointer;">{{ t('register') }}</button>
-        </form>
-
-        <p style="margin-top:1rem;text-align:center;">
-            Already have an account? <a href="{{ url_for('auth.login', next=next_url) if next_url else url_for('auth.login') }}">{{ t('login') }}</a>
-        </p>
-    </main>
-</body>
-</html>
+    <p style="margin-top:1rem;text-align:center;">
+        Already have an account? <a href="{{ url_for('auth.login', next=next_url) if next_url else url_for('auth.login') }}">{{ t('login') }}</a>
+    </p>
+</div>
+{% endblock %}

@@ -29,6 +29,7 @@
 
         <form method="POST" action="{{ url_for('auth.register') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ next_url or '' }}">
             <label for="reg-name" style="display:block;margin-bottom:0.25rem;">{{ t('customer_name') }}</label>
             <input id="reg-name" type="text" name="name" placeholder="Full Name" required style="width:100%;padding:0.5rem;margin-bottom:0.5rem;box-sizing:border-box;">
 
@@ -45,7 +46,7 @@
         </form>
 
         <p style="margin-top:1rem;text-align:center;">
-            Already have an account? <a href="{{ url_for('auth.login') }}">{{ t('login') }}</a>
+            Already have an account? <a href="{{ url_for('auth.login', next=next_url) if next_url else url_for('auth.login') }}">{{ t('login') }}</a>
         </p>
     </main>
 </body>

@@ -17,15 +17,18 @@ from zestmart.services.otp import (
 auth_bp = Blueprint("auth", __name__)
 
 
-def _resolve_next_url(default: str = "/") -> str:
+def _safe_next_value() -> str:
     candidate = request.form.get("next") or request.args.get("next")
-    if is_safe_next_url(candidate):
-        return candidate  # type: ignore[return-value]
-    return default
+    return candidate if is_safe_next_url(candidate) else ""  # type: ignore[return-value]
+
+
+def _resolve_next_url(default: str = "/") -> str:
+    return _safe_next_value() or default
 
 
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
+    next_url = _safe_next_value()
     if request.method == "POST":
         identifier = (request.form.get("username") or "").strip()
         password = request.form.get("password") or ""
@@ -42,27 +45,37 @@ def login():
 
         if user is None or not user.check_password(password):
             flash("Invalid username or password.", "error")
-            return render_template("login.html", otp_phone=session.get("otp_phone", "")), 401
+            return (
+                render_template("login.html", otp_phone=session.get("otp_phone", ""), next_url=next_url),
+                401,
+            )
 
         if not user.is_active:
             flash("This account is disabled. Please contact the store owner.", "error")
-            return render_template("login.html", otp_phone=session.get("otp_phone", "")), 403
+            return (
+                render_template("login.html", otp_phone=session.get("otp_phone", ""), next_url=next_url),
+                403,
+            )
 
         login_user(user)
         flash("Signed in successfully.", "success")
         return redirect(_resolve_next_url("/"))
 
-    return render_template("login.html", otp_phone=session.get("otp_phone", ""))
+    return render_template("login.html", otp_phone=session.get("otp_phone", ""), next_url=next_url)
 
 
 @auth_bp.route("/login/otp/send", methods=["POST"])
 def send_otp():
+    next_url = _safe_next_value()
     raw_phone = request.form.get("phone", "")
     try:
         phone = normalize_indian_phone(raw_phone)
     except ValueError as exc:
         flash(str(exc), "error")
-        return render_template("login.html", otp_phone=session.get("otp_phone", "")), 400
+        return (
+            render_template("login.html", otp_phone=session.get("otp_phone", ""), next_url=next_url),
+            400,
+        )
 
     _, delivery = issue_otp_with_delivery(phone, provider=get_otp_provider())
     session["otp_phone"] = phone
@@ -73,11 +86,13 @@ def send_otp():
     else:
         flash(f"OTP sent to {phone}.", "info")
 
-    return redirect(url_for("auth.login"))
+    target = url_for("auth.login", next=next_url) if next_url else url_for("auth.login")
+    return redirect(target)
 
 
 @auth_bp.route("/login/otp/verify", methods=["POST"])
 def verify_otp_route():
+    next_url = _safe_next_value()
     raw_phone = request.form.get("phone") or session.get("otp_phone") or ""
     otp_code = request.form.get("otp_code") or request.form.get("code") or ""
 
@@ -85,12 +100,15 @@ def verify_otp_route():
         phone = normalize_indian_phone(raw_phone)
     except ValueError as exc:
         flash(str(exc), "error")
-        return render_template("login.html", otp_phone=session.get("otp_phone", "")), 400
+        return (
+            render_template("login.html", otp_phone=session.get("otp_phone", ""), next_url=next_url),
+            400,
+        )
 
     # Verify OTP before touching or looking up any User row.
     if not verify_otp(phone, otp_code):
         flash("Invalid or expired OTP. Please try again.", "error")
-        return render_template("login.html", otp_phone=phone), 401
+        return render_template("login.html", otp_phone=phone, next_url=next_url), 401
 
     user = User.query.filter_by(phone=phone).first()
     if user is None:
@@ -105,7 +123,7 @@ def verify_otp_route():
         db.session.commit()
     elif not user.is_active:
         flash("This account is disabled. Please contact the store owner.", "error")
-        return render_template("login.html", otp_phone=""), 403
+        return render_template("login.html", otp_phone="", next_url=next_url), 403
 
     session.pop("otp_phone", None)
     login_user(user)
@@ -115,6 +133,7 @@ def verify_otp_route():
 
 @auth_bp.route("/register", methods=["GET", "POST"])
 def register():
+    next_url = _safe_next_value()
     if request.method == "POST":
         name = (request.form.get("name") or "").strip()
         raw_phone = (request.form.get("phone") or "").strip()
@@ -127,23 +146,23 @@ def register():
                 phone = normalize_indian_phone(raw_phone)
             except ValueError as exc:
                 flash(str(exc), "error")
-                return render_template("register.html"), 400
+                return render_template("register.html", next_url=next_url), 400
 
         if not phone and not username:
             flash("Please provide a 10-digit mobile number or username.", "error")
-            return render_template("register.html"), 400
+            return render_template("register.html", next_url=next_url), 400
 
         if not password:
             flash("Password is required.", "error")
-            return render_template("register.html"), 400
+            return render_template("register.html", next_url=next_url), 400
 
         if phone and User.query.filter_by(phone=phone).first() is not None:
             flash("An account with this mobile number already exists. Please login with OTP.", "error")
-            return render_template("register.html"), 409
+            return render_template("register.html", next_url=next_url), 409
 
         if username and User.query.filter_by(username=username).first() is not None:
             flash("That username is already taken. Please choose another.", "error")
-            return render_template("register.html"), 409
+            return render_template("register.html", next_url=next_url), 409
 
         user = User(
             name=name or username or phone or "",
@@ -161,7 +180,7 @@ def register():
         flash("Account created successfully.", "success")
         return redirect(_resolve_next_url("/"))
 
-    return render_template("register.html")
+    return render_template("register.html", next_url=next_url)
 
 
 @auth_bp.route("/logout", methods=["GET", "POST"])

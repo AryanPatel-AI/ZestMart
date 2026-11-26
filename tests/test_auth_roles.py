@@ -334,3 +334,66 @@ def test_auth_forms_render_and_enforce_csrf():
     with csrf_app.app_context():
         db.session.remove()
         db.drop_all()
+
+
+def test_next_redirect_preserved_across_otp_password_login_and_register(client):
+    # GET /login?next=/orders renders hidden next=/orders in all three forms
+    login_html = client.get("/login?next=/orders").get_data(as_text=True)
+    assert login_html.count('name="next" value="/orders"') == 3
+
+    reg_html = client.get("/register?next=/orders").get_data(as_text=True)
+    assert 'name="next" value="/orders"' in reg_html
+
+    # Unsafe external next URL must not be echoed or followed
+    unsafe_html = client.get("/login?next=//evil.com").get_data(as_text=True)
+    assert "//evil.com" not in unsafe_html
+
+    # send_otp preserves safe next in redirect to /login?next=/orders
+    send_resp = client.post(
+        "/login/otp/send",
+        data={"phone": "9876543210", "next": "/orders"},
+    )
+    assert send_resp.status_code == 302
+    assert send_resp.headers["Location"] == "/login?next=/orders"
+
+    # Following redirect shows Demo OTP and preserves hidden next="/orders"
+    after_send_html = client.get(send_resp.headers["Location"]).get_data(as_text=True)
+    assert after_send_html.count('name="next" value="/orders"') == 3
+    otp_match = re.search(r"Demo OTP for 9876543210:\s*(\d{6})", after_send_html)
+    assert otp_match is not None
+    code = otp_match.group(1)
+
+    # verify_otp redirects to /orders
+    verify_resp = client.post(
+        "/login/otp/verify",
+        data={"phone": "9876543210", "otp_code": code, "next": "/orders"},
+    )
+    assert verify_resp.status_code == 302
+    assert verify_resp.headers["Location"].endswith("/orders")
+
+    client.get("/logout")
+
+    # Password login preserves next=/orders
+    pwd_resp = client.post(
+        "/login",
+        data={"username": "admin", "password": "admin123", "next": "/orders"},
+    )
+    assert pwd_resp.status_code == 302
+    assert pwd_resp.headers["Location"].endswith("/orders")
+
+    client.get("/logout")
+
+    # Register preserves next=/orders
+    reg_resp = client.post(
+        "/register",
+        data={
+            "name": "Neha",
+            "phone": "9899001122",
+            "username": "neha_b",
+            "password": "password123",
+            "next": "/orders",
+        },
+    )
+    assert reg_resp.status_code == 302
+    assert reg_resp.headers["Location"].endswith("/orders")
+

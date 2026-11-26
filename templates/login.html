@@ -31,6 +31,7 @@
             <h3 style="margin-top:0;">Mobile OTP Login</h3>
             <form method="POST" action="{{ url_for('auth.send_otp') }}" style="margin-bottom:0.75rem;">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="next" value="{{ next_url or '' }}">
                 <label for="otp-send-phone" style="display:block;margin-bottom:0.25rem;">{{ t('mobile_number') }}</label>
                 <input id="otp-send-phone" type="tel" name="phone" value="{{ otp_phone or '' }}" placeholder="9876543210" required style="width:100%;padding:0.5rem;margin-bottom:0.5rem;box-sizing:border-box;">
                 <button type="submit" style="width:100%;padding:0.6rem;cursor:pointer;">{{ t('send_otp') }}</button>
@@ -38,6 +39,7 @@
 
             <form method="POST" action="{{ url_for('auth.verify_otp_route') }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="next" value="{{ next_url or '' }}">
                 <label for="otp-verify-phone" style="display:block;margin-bottom:0.25rem;">{{ t('mobile_number') }}</label>
                 <input id="otp-verify-phone" type="tel" name="phone" value="{{ otp_phone or '' }}" placeholder="9876543210" required style="width:100%;padding:0.5rem;margin-bottom:0.5rem;box-sizing:border-box;">
                 <label for="otp-code" style="display:block;margin-bottom:0.25rem;">6-Digit OTP</label>
@@ -50,6 +52,7 @@
             <h3 style="margin-top:0;">Password Login</h3>
             <form method="POST" action="{{ url_for('auth.login') }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="next" value="{{ next_url or '' }}">
                 <label for="login-username" style="display:block;margin-bottom:0.25rem;">Username or Mobile</label>
                 <input id="login-username" type="text" name="username" placeholder="Username or 10-digit phone" required style="width:100%;padding:0.5rem;margin-bottom:0.5rem;box-sizing:border-box;">
                 <label for="login-password" style="display:block;margin-bottom:0.25rem;">Password</label>
@@ -59,7 +62,7 @@
         </section>
 
         <p style="margin-top:1rem;text-align:center;">
-            Don't have an account? <a href="{{ url_for('auth.register') }}">{{ t('register') }}</a>
+            Don't have an account? <a href="{{ url_for('auth.register', next=next_url) if next_url else url_for('auth.register') }}">{{ t('register') }}</a>
         </p>
     </main>
 </body>

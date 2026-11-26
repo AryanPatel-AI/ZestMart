@@ -1,240 +1,144 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ZestMart</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
-    <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Poppins', sans-serif; }
-        body { background: #f4f6f8; }
+{% extends "base.html" %}
 
-        /* Login Page */
-        .login-container {
-            height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            background: linear-gradient(135deg, #2e7d32, #66bb6a);
-        }
+{% block title %}{{ t('app_name') }} — Storefront{% endblock %}
 
-        .login-box {
-            background: white;
-            width: 350px;
-            padding: 2rem;
-            border-radius: 15px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
-            text-align: center;
-        }
+{% block content %}
+<section style="background:#ffffff;padding:1rem;border-radius:12px;border:1px solid #e2e8f0;margin-bottom:1.25rem;">
+    <form method="GET" action="{{ url_for('store.index') }}" style="display:flex;flex-wrap:wrap;gap:0.65rem;align-items:center;">
+        {% if selected_category %}
+            <input type="hidden" name="category" value="{{ selected_category }}">
+        {% endif %}
+        <input
+            type="text"
+            name="q"
+            value="{{ q }}"
+            placeholder="{{ t('search_placeholder') }}"
+            style="flex:1 1 240px;padding:0.6rem 0.75rem;border:1px solid #cbd5e1;border-radius:8px;"
+        >
+        <label style="display:inline-flex;align-items:center;gap:0.35rem;font-size:0.9rem;">
+            <input type="checkbox" name="offers" value="1" {% if offers_only %}checked{% endif %}>
+            {{ t('offers') }}
+        </label>
+        <label style="display:inline-flex;align-items:center;gap:0.35rem;font-size:0.9rem;">
+            <input type="checkbox" name="in_stock" value="1" {% if in_stock_only %}checked{% endif %}>
+            {{ t('in_stock_only') }}
+        </label>
+        <select name="sort" style="padding:0.55rem;border:1px solid #cbd5e1;border-radius:8px;">
+            <option value="featured" {% if sort == 'featured' %}selected{% endif %}>Featured</option>
+            <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+            <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+        </select>
+        <button type="submit" style="padding:0.6rem 1rem;background:#15803d;color:#ffffff;border:none;border-radius:8px;cursor:pointer;font-weight:600;">
+            {{ t('search_btn') }}
+        </button>
+    </form>
 
-        .login-box h2 {
-            margin-bottom: 1rem;
-            font-weight: 600;
-        }
-
-        .login-box p {
-            font-size: 0.9rem;
-            color: #555;
-            margin-bottom: 1.5rem;
-        }
-
-        .login-box input {
-            width: 100%;
-            padding: 0.75rem;
-            margin-bottom: 1rem;
-            border-radius: 8px;
-            border: 1px solid #ccc;
-            font-size: 0.9rem;
-        }
-
-        .login-box button {
-            width: 100%;
-            padding: 0.75rem;
-            background: #2e7d32;
-            color: white;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: 500;
-        }
-
-        .login-box button:hover { background: #1b5e20; }
-
-        .otp-section { display: none; }
-
-        /* Main Store */
-        .store { display: none; }
-
-        header { background: #2e7d32; color: white; padding: 1rem; text-align: center; }
-        nav { display: flex; justify-content: space-between; align-items: center; padding: 1rem; background: #388e3c; color: white; }
-        nav input { padding: 0.5rem; width: 250px; border-radius: 5px; border: none; }
-        .container { padding: 2rem; }
-        .products { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1.5rem; }
-        .product { background: white; padding: 1rem; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); text-align: center; }
-        .product img { width: 100%; height: 150px; object-fit: cover; border-radius: 8px; }
-        .product h3 { margin: 0.5rem 0; }
-        .product p { color: #555; }
-        .product button { margin-top: 0.5rem; padding: 0.5rem; border: none; background: #2e7d32; color: white; border-radius: 5px; cursor: pointer; }
-        .product button:hover { background: #1b5e20; }
-        .cart { position: fixed; right: 0; top: 0; width: 300px; height: 100%; background: white; box-shadow: -4px 0 6px rgba(0,0,0,0.1); padding: 1rem; overflow-y: auto; }
-        .cart h2 { margin-bottom: 1rem; }
-        .cart-item { display: flex; justify-content: space-between; margin-bottom: 0.5rem; }
-        .cart-total { font-weight: bold; margin-top: 1rem; }
-        footer { text-align: center; padding: 1rem; background: #2e7d32; color: white; margin-top: 2rem; }
-
-        @media(max-width: 768px) {
-            .cart { width: 100%; height: auto; position: relative; box-shadow: none; }
-        }
-    </style>
-</head>
-<body>
-
-<!-- Login Page -->
-<div class="login-container" id="loginPage">
-    <div class="login-box">
-        <h2>Welcome to ZestMart</h2>
-        <p>Login with your mobile number</p>
-
-        <div id="mobile-section">
-            <input type="tel" id="mobile" placeholder="Enter 10-digit mobile number" maxlength="10">
-            <button onclick="sendOTP()">Continue</button>
-        </div>
-
-        <div class="otp-section" id="otp-section">
-            <input type="text" id="otp" placeholder="Enter OTP">
-            <button onclick="verifyOTP()">Verify OTP</button>
-        </div>
+    <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.85rem;">
+        <a
+            href="{{ url_for('store.index', q=q or None, offers='1' if offers_only else None, in_stock='1' if in_stock_only else None, sort=sort if sort != 'featured' else None) }}"
+            style="padding:0.35rem 0.75rem;border-radius:999px;text-decoration:none;font-size:0.85rem;border:1px solid #cbd5e1;background:{% if not selected_category %}#15803d;color:#ffffff{% else %}#f8fafc;color:#0f172a{% endif %};"
+        >
+            {{ t('all_categories') }}
+        </a>
+        {% for cat in categories %}
+            <a
+                href="{{ url_for('store.index', category=cat.slug, q=q or None, offers='1' if offers_only else None, in_stock='1' if in_stock_only else None, sort=sort if sort != 'featured' else None) }}"
+                style="padding:0.35rem 0.75rem;border-radius:999px;text-decoration:none;font-size:0.85rem;border:1px solid #cbd5e1;background:{% if selected_category == cat.slug %}#15803d;color:#ffffff{% else %}#f8fafc;color:#0f172a{% endif %};"
+            >
+                {{ cat.name_hi if current_lang == 'hi' and cat.name_hi else cat.name_en }}
+            </a>
+        {% endfor %}
     </div>
-</div>
+</section>
 
-<!-- Store -->
-<div class="store" id="storePage">
-<header>
-    <h1>ZestMart</h1>
-</header>
-
-<nav>
-    <div>🛒 Cart: <span id="cart-count">0</span></div>
-    <input type="text" id="search" placeholder="Search products..." onkeyup="searchProducts()">
-</nav>
-
-<div class="container">
-    <div class="products" id="product-list"></div>
-</div>
-
-<div class="cart">
-    <h2>Your Cart</h2>
-    <div id="cart-items"></div>
-    <div class="cart-total">Total: $<span id="cart-total">0.00</span></div>
-    <button onclick="checkout()" style="margin-top:1rem;width:100%;padding:0.5rem;background:#388e3c;color:white;border:none;border-radius:5px;cursor:pointer;">Checkout</button>
-</div>
-
-<footer>
-    <p>&copy; 2026 ZestMart</p>
-</footer>
-</div>
-
-<script>
-    let generatedOTP = "";
-
-    function sendOTP() {
-        const mobile = document.getElementById("mobile").value;
-        if (mobile.length !== 10 || isNaN(mobile)) {
-            alert("Please enter valid 10-digit mobile number");
-            return;
-        }
-        generatedOTP = Math.floor(100000 + Math.random() * 900000).toString();
-        alert("Demo OTP: " + generatedOTP);
-        document.getElementById("mobile-section").style.display = "none";
-        document.getElementById("otp-section").style.display = "block";
-    }
-
-    function verifyOTP() {
-        const enteredOTP = document.getElementById("otp").value;
-        if (enteredOTP === generatedOTP) {
-            document.getElementById("loginPage").style.display = "none";
-            document.getElementById("storePage").style.display = "block";
-        } else {
-            alert("Invalid OTP");
-        }
-    }
-
-    const products = [
-        { id: 1, name: "Apples", price: 2.99, image: "https://source.unsplash.com/200x150/?apples" },
-        { id: 2, name: "Bananas", price: 1.49, image: "https://source.unsplash.com/200x150/?bananas" },
-        { id: 3, name: "Milk", price: 3.49, image: "https://source.unsplash.com/200x150/?milk" },
-        { id: 4, name: "Bread", price: 2.19, image: "https://source.unsplash.com/200x150/?bread" },
-        { id: 5, name: "Eggs", price: 4.29, image: "https://source.unsplash.com/200x150/?eggs" },
-        { id: 6, name: "Tomatoes", price: 2.59, image: "https://source.unsplash.com/200x150/?tomatoes" }
-    ];
-
-    let cart = [];
-
-    function displayProducts(productArray) {
-        const productList = document.getElementById("product-list");
-        productList.innerHTML = "";
-        productArray.forEach(product => {
-            productList.innerHTML += `
-                <div class="product">
-                    <img src="${product.image}" alt="${product.name}">
-                    <h3>${product.name}</h3>
-                    <p>$${product.price.toFixed(2)}</p>
-                    <button onclick="addToCart(${product.id})">Add to Cart</button>
+{% if buy_again_products %}
+<section style="margin-bottom:1.5rem;">
+    <h2 style="margin:0 0 0.75rem 0;font-size:1.15rem;">{{ t('buy_again') }}</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0.9rem;">
+        {% for product in buy_again_products %}
+            <article style="background:#ffffff;padding:0.9rem;border-radius:10px;border:1px solid #bbf7d0;display:flex;flex-direction:column;justify-content:space-between;gap:0.5rem;">
+                <div>
+                    <div style="font-weight:600;">
+                        {{ product.name_hi if current_lang == 'hi' and product.name_hi else product.name_en }}
+                    </div>
+                    <div style="font-size:0.85rem;color:#475569;">{{ product.unit_label }}</div>
+                    <div style="margin-top:0.35rem;font-weight:700;">
+                        ₹{{ product.effective_price }}
+                        {% if product.sale_price is not none and product.sale_price < product.mrp %}
+                            <span style="text-decoration:line-through;color:#94a3b8;font-weight:400;font-size:0.85rem;">₹{{ product.mrp }}</span>
+                        {% endif %}
+                    </div>
                 </div>
-            `;
-        });
-    }
+                {% if product.stock_qty > 0 %}
+                    <form method="POST" action="{{ url_for('store.add_to_cart', product_id=product.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="quantity" value="1">
+                        <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+                        <button type="submit" style="width:100%;padding:0.45rem;background:#15803d;color:#ffffff;border:none;border-radius:6px;cursor:pointer;">
+                            {{ t('add_to_cart') }}
+                        </button>
+                    </form>
+                {% else %}
+                    <button type="button" disabled style="width:100%;padding:0.45rem;background:#e2e8f0;color:#64748b;border:none;border-radius:6px;">
+                        {{ t('out_of_stock') }}
+                    </button>
+                {% endif %}
+            </article>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
 
-    function addToCart(id) {
-        const product = products.find(p => p.id === id);
-        const existing = cart.find(item => item.id === id);
-        if (existing) existing.quantity++;
-        else cart.push({ ...product, quantity: 1 });
-        updateCart();
-    }
+<section>
+    {% if products %}
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1rem;">
+            {% for product in products %}
+                <article style="background:#ffffff;padding:1rem;border-radius:12px;border:1px solid #e2e8f0;display:flex;flex-direction:column;justify-content:space-between;gap:0.6rem;">
+                    <div>
+                        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.4rem;">
+                            <h3 style="margin:0;font-size:1rem;">
+                                {{ product.name_hi if current_lang == 'hi' and product.name_hi else product.name_en }}
+                            </h3>
+                            {% if product.stock_qty <= 0 %}
+                                <span style="font-size:0.75rem;padding:0.15rem 0.45rem;border-radius:999px;background:#fee2e2;color:#991b1b;white-space:nowrap;">{{ t('out_of_stock') }}</span>
+                            {% elif product.is_low_stock %}
+                                <span style="font-size:0.75rem;padding:0.15rem 0.45rem;border-radius:999px;background:#fef3c7;color:#92400e;white-space:nowrap;">{{ t('low_stock') }}</span>
+                            {% endif %}
+                        </div>
+                        {% if current_lang == 'en' and product.name_hi %}
+                            <div style="font-size:0.82rem;color:#64748b;">{{ product.name_hi }}</div>
+                        {% endif %}
+                        <div style="font-size:0.85rem;color:#475569;margin-top:0.25rem;">{{ product.unit_label }}</div>
+                        <div style="margin-top:0.45rem;font-size:1.05rem;font-weight:700;">
+                            ₹{{ product.effective_price }}
+                            {% if product.sale_price is not none and product.sale_price < product.mrp %}
+                                <span style="text-decoration:line-through;color:#94a3b8;font-weight:400;font-size:0.85rem;">₹{{ product.mrp }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
 
-    function updateCart() {
-        const cartItems = document.getElementById("cart-items");
-        const cartCount = document.getElementById("cart-count");
-        const cartTotal = document.getElementById("cart-total");
-
-        cartItems.innerHTML = "";
-        let total = 0;
-        let count = 0;
-
-        cart.forEach(item => {
-            total += item.price * item.quantity;
-            count += item.quantity;
-            cartItems.innerHTML += `
-                <div class="cart-item">
-                    <span>${item.name} x${item.quantity}</span>
-                    <span>$${(item.price * item.quantity).toFixed(2)}</span>
-                </div>
-            `;
-        });
-
-        cartCount.textContent = count;
-        cartTotal.textContent = total.toFixed(2);
-    }
-
-    function searchProducts() {
-        const query = document.getElementById("search").value.toLowerCase();
-        const filtered = products.filter(product => product.name.toLowerCase().includes(query));
-        displayProducts(filtered);
-    }
-
-    function checkout() {
-        if (cart.length === 0) {
-            alert("Your cart is empty!");
-            return;
-        }
-        alert("Thank you for shopping at ZestMart!");
-        cart = [];
-        updateCart();
-    }
-
-    displayProducts(products);
-</script>
-
-</body>
-</html>
+                    {% if product.stock_qty > 0 %}
+                        <form method="POST" action="{{ url_for('store.add_to_cart', product_id=product.id) }}" style="display:flex;gap:0.4rem;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+                            <input type="number" name="quantity" value="1" min="1" max="{{ product.stock_qty }}" style="width:60px;padding:0.4rem;border:1px solid #cbd5e1;border-radius:6px;">
+                            <button type="submit" style="flex:1;padding:0.45rem 0.75rem;background:#15803d;color:#ffffff;border:none;border-radius:6px;cursor:pointer;font-weight:600;">
+                                {{ t('add_to_cart') }}
+                            </button>
+                        </form>
+                    {% else %}
+                        <button type="button" disabled style="width:100%;padding:0.45rem;background:#e2e8f0;color:#64748b;border:none;border-radius:6px;">
+                            {{ t('out_of_stock') }}
+                        </button>
+                    {% endif %}
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div style="background:#ffffff;padding:2rem;border-radius:12px;text-align:center;border:1px solid #e2e8f0;">
+            <p style="margin:0 0 0.75rem 0;">No matching products found.</p>
+            <a href="{{ url_for('store.index') }}" style="color:#15803d;font-weight:600;">{{ t('continue_shopping') }}</a>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

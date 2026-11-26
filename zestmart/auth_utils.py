@@ -44,17 +44,27 @@ def merge_guest_cart_to_user(user_id: int) -> None:
         for item in CartItem.query.filter_by(user_id=user_id).all()
     }
     for guest_item in guest_items:
+        product = guest_item.product
         existing = existing_by_product.get(guest_item.product_id)
-        max_stock = guest_item.product.stock_qty if guest_item.product else guest_item.quantity
+
+        if product is None or not product.is_active or product.stock_qty <= 0:
+            db.session.delete(guest_item)
+            if existing is not None:
+                db.session.delete(existing)
+                existing_by_product.pop(guest_item.product_id, None)
+            continue
+
+        max_stock = product.stock_qty
         if existing is not None:
-            combined = existing.quantity + guest_item.quantity
-            existing.quantity = min(combined, max_stock) if max_stock > 0 else existing.quantity
+            existing.quantity = min(existing.quantity + guest_item.quantity, max_stock)
             db.session.delete(guest_item)
         else:
             guest_item.user_id = user_id
             guest_item.session_key = None
-            if max_stock > 0:
-                guest_item.quantity = min(guest_item.quantity, max_stock)
+            guest_item.quantity = max(1, min(guest_item.quantity, max_stock))
+            existing_by_product[guest_item.product_id] = guest_item
+
+    session.pop("cart_key", None)
     db.session.commit()
 
 

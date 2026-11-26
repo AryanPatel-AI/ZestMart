@@ -1,22 +1,59 @@
 <!DOCTYPE html>
-<html>
+<html lang="{{ current_lang }}">
 <head>
-    <title>ZestMart</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ t('app_name') }}{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-<body>
+<body style="margin:0;font-family:system-ui,-apple-system,sans-serif;background:#f8fafc;color:#0f172a;">
 
-<header>
-    <h2>🛒 ZestMart</h2>
+<header style="background:#15803d;color:#ffffff;padding:0.85rem 1.25rem;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem;">
     <div>
-        <a href="/">Home</a>
-        <a href="/cart">Cart</a>
-        <a href="/orders">Orders</a>
-        <a href="/logout">Logout</a>
+        <a href="{{ url_for('store.index') }}" style="color:#ffffff;text-decoration:none;font-size:1.25rem;font-weight:700;">
+            {{ t('app_name') }}
+        </a>
+        <div style="font-size:0.8rem;opacity:0.9;">{{ t('tagline') }}</div>
     </div>
+    <nav style="display:flex;flex-wrap:wrap;align-items:center;gap:0.9rem;font-size:0.95rem;">
+        <a href="{{ url_for('store.index') }}" style="color:#ffffff;text-decoration:none;">{{ t('continue_shopping') }}</a>
+        <a href="{{ url_for('store.view_cart') }}" style="color:#ffffff;text-decoration:none;font-weight:600;">
+            {{ t('cart') }} ({{ cart_summary.item_count }})
+        </a>
+        <a href="/orders" style="color:#ffffff;text-decoration:none;">{{ t('my_orders') }}</a>
+        {% if current_user %}
+            {% if current_user.role in ('admin', 'cashier') %}
+                <a href="/admin" style="color:#fef08a;text-decoration:none;font-weight:600;">{{ t('admin_portal') }}</a>
+            {% endif %}
+            <span style="opacity:0.9;">{{ current_user.name or current_user.phone or current_user.username }}</span>
+            <a href="{{ url_for('auth.logout') }}" style="color:#ffffff;text-decoration:none;">{{ t('logout') }}</a>
+        {% else %}
+            <a href="{{ url_for('auth.login') }}" style="color:#ffffff;text-decoration:none;">{{ t('login') }}</a>
+            <a href="{{ url_for('auth.register') }}" style="color:#ffffff;text-decoration:none;">{{ t('register') }}</a>
+        {% endif %}
+        <span style="border-left:1px solid rgba(255,255,255,0.4);padding-left:0.6rem;">
+            <a href="{{ url_for('auth.set_language', lang_code='en', next=request.full_path.rstrip('?')) }}" style="color:#ffffff;text-decoration:{% if current_lang == 'en' %}underline{% else %}none{% endif %};">EN</a>
+            /
+            <a href="{{ url_for('auth.set_language', lang_code='hi', next=request.full_path.rstrip('?')) }}" style="color:#ffffff;text-decoration:{% if current_lang == 'hi' %}underline{% else %}none{% endif %};">हिन्दी</a>
+        </span>
+    </nav>
 </header>
 
-{% block content %}{% endblock %}
+<main style="max-width:1120px;margin:0 auto;padding:1.25rem;">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div style="margin-bottom:1rem;">
+                {% for category, message in messages %}
+                    <div style="padding:0.65rem 0.9rem;margin-bottom:0.5rem;border-radius:8px;background:{% if category == 'error' %}#fee2e2;color:#991b1b{% elif category == 'info' %}#fef3c7;color:#92400e{% else %}#dcfce7;color:#166534{% endif %};">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+</main>
 
 </body>
 </html>

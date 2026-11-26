@@ -108,7 +108,7 @@ class Product(db.Model):
 
     @property
     def effective_price(self) -> int:
-        return int(self.sale_price if self.sale_price else self.mrp)
+        return int(self.sale_price if self.sale_price is not None else self.mrp)
 
     @property
     def is_in_stock(self) -> bool:

@@ -47,6 +47,9 @@ def test_product_effective_price_and_order_transitions(app):
     regular = Product(name_en="Test Salt", mrp=28, sale_price=None, cost_price=20, stock_qty=10, category_id=1)
     assert regular.effective_price == 28
 
+    free_promo = Product(name_en="Test Free Sample", mrp=50, sale_price=0, cost_price=10, stock_qty=5, category_id=1)
+    assert free_promo.effective_price == 0
+
     delivery_order = Order(
         order_number="ZM-20261126-0001",
         tracking_token="tok-delivery",
@@ -93,7 +96,6 @@ def test_csrf_validation_enforced_when_enabled():
     csrf_app = create_app(
         {
             "TESTING": True,
-            "WTF_CSRF_ENABLED": True,
             "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:",
             "SECRET_KEY": "csrf-test-secret",
         }

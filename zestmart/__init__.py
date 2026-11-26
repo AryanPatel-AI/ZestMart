@@ -347,8 +347,6 @@ def create_app(test_config: dict | None = None) -> Flask:
     )
 
     if test_config is not None:
-        if test_config.get("TESTING") and "WTF_CSRF_ENABLED" not in test_config:
-            app.config["WTF_CSRF_ENABLED"] = False
         app.config.update(test_config)
 
     db.init_app(app)
